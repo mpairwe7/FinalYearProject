@@ -3,6 +3,6 @@
 fastapi>=0.162.6,<0.163
 uvicorn[standard]>=0.54.0,<0.55
 httpx>=0.28.1,<0.29
-numpy>=2.5.4,<3
+numpy>=2.5.5,<3
 Pillow>=13.0.0
 easyocr>=1.7.2,<2
