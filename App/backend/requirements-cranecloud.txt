@@ -42,7 +42,7 @@ httpx>=0.28.1,<0.29
 # to a structural check if absent.
 # PDF document processing (permissive Apache-2.0 / MIT)
 pypdfium2>=5.14.0
-pdfplumber>=0.11.0
+pdfplumber>=0.11.11
 # PDF report generation (processing/pdf_export.py: /v1/export/* and
 # /v1/documents/{id}/report). fpdf2 was never declared, so every PDF-export
 # endpoint 500'd on this image — live-verified on the HF Space 2026-07-18.
@@ -55,7 +55,7 @@ sse-starlette>=2.0.0
 
 # Qdrant client kept so QDRANT_ENABLED=true is a future-flag toggle.
 # Without QDRANT_URL set, HybridRetriever falls back to keyword search.
-qdrant-client>=1.19.1,<1.20
+qdrant-client>=1.20.0,<1.21
 
 # Misc utilities used outside the LLM path
 cryptography>=44.0.0
@@ -87,7 +87,7 @@ websockets>=17.2
 # (via fastapi / qdrant-client); only these two are new. boto3 is used only by
 # the R2 client (lazy-imported), so it does not bloat cold-start.
 pydantic-settings>=2.15.0
-boto3>=1.43.114
+boto3>=1.44.9
 
 # DNS-over-HTTPS resolver (research/doh_resolver.py) — RENU pods have no working upstream
 # DNS; this resolves external hostnames via 1.1.1.1 over TCP/443 when USE_DOH=true.
