@@ -52,10 +52,27 @@ the existing `(?<![a-zA-Z0-9_])` in `mt.py`.
   now checks them from precomputed start, keyword, `?` and newline positions, and keeps the other
   branches as a regex with no scan.
 - **Logs:** user values reach a log line through `config.flags._log_safe`, as elsewhere.
+- **Amendment, 2026-11-21 (G715).** Two patterns in `guardrails/pii.py` had these shapes. The
+  email pattern was shape 2: its local-part run restarted at every word boundary. `_email_spans`
+  now scans outward from each "@" instead. The TIN pattern's `\s*[:#-]?\s*` was shape 1 and is
+  now `\s*(?:[:#-]\s*)?`, which matches the same strings. The email scan reproduces the old regex
+  with one correction: its TLD class `[A-Z|a-z]` also took "|", so an address followed by a table
+  pipe swallowed the next cell (`jane@x.com|Kampala` was one address). The scan, and its oracle,
+  use `[A-Za-z]`. The same shape remains outside `pii.py` (G716).
+- **Amendment, 2026-11-21 (G716).** Three more patterns had the email shape: the crawler's
+  personal-webmail redaction, the email scrub in `scrub_query_pii_for_web`, and the email search
+  in `portal_copilot.extract_task_entities`. `linear_text.email_spans` now holds the scan. It takes
+  a pattern's local-part class, domain and flags, reads each local-part run once back from its
+  "@", and matches the domain `\A`-anchored on the text up to the next "@". `sub_emails` replaces
+  what it finds. The three sites and `pii.email_address_spans`, which replaces `_email_spans`, each
+  pass their own class, domain and flags, so `\w` stays Unicode in the web scrub and the crawler
+  stays case-insensitive. `portal_copilot._EMAIL_RE` stays for its `fullmatch`, which starts only
+  at the beginning of the field.
 
-Each replacement returns the same output as the regex it replaces. That was checked on
-128,999 strings for each fix: the URA FAQ corpus, the eval sets, every string literal in both
-test trees, and fuzz.
+Each replacement returns the same output as the regex it replaces, except the corrected email
+TLD class above. For the replacements before these amendments that was checked on 128,999
+strings for each fix: the URA FAQ corpus, the eval sets, every string literal in both test
+trees, and fuzz. The G715 and G716 rows give their own checks.
 
 ## Consequences
 
@@ -64,7 +81,8 @@ test trees, and fuzz.
 - `app/linear_text.py` holds scans that replace a regex exactly. It is not a place for general
   text helpers.
 - The scans are longer than the regexes they replace. Each docstring names its regex, and
-  `App/backend/tests/test_linear_time_text.py` keeps that regex as the test oracle.
+  `App/backend/tests/test_linear_time_text.py` keeps that regex as the test oracle (for the email
+  scan, the regex with the corrected TLD class).
 
 ## Confirmation
 

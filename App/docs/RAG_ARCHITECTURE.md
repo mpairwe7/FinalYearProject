@@ -466,7 +466,7 @@ App/backend/app/
 │
 ├── memory/topics.py            # G6 conversation topic catalog + persist/follow-up bind
 ├── guardrails/        # InputGuard + OutputGuard (OWASP LLM Top 10 2025)
-├── linear_text.py       # strip_spans, strip_blocks: one-pass scans for regexes slow on chat text (ADR-0057)
+├── linear_text.py       # strip_spans, strip_blocks, email_spans, sub_emails: one-pass scans for regexes slow on chat text (ADR-0057)
 ├── ingestion/crawl_gate.py        # pass / review / hold on a crawl before a person sees it; freshness objective
 ├── research/web_research.py      # 9-trigger live check, source authority & evidence labelling (ADR-0008, ADR-0021)
 ├── research/web_search_providers.py # Search backends with failover and breakers (ADR-0021)
@@ -1020,6 +1020,36 @@ deterministic replies (greetings, the TIN and return-filing templates, the
 abstention line) are byte-identical every time. Entries hold a digest of the
 text, never the text itself: taxpayer questions reach this cache and can carry
 a TIN or a name.
+
+### A reply that is only the contact footer (G47)
+
+`_add_conversational_frame` puts the contact footer, and often a follow-up
+question, after an extractive or generated reply. When that reply had no text
+of its own (a model that wrote only `[1]`, or a passage that was only a PDF
+page footer), the taxpayer got the footer and nothing else. The reply carried
+no abstention marker, so both scoring harnesses counted it as an answer.
+
+`pipeline._is_footer_only` reads a reply line by line, without citation markers
+and Markdown. A reply is footer-only when it has a contact footer (English or
+localized) and each other line is empty or is a line that a turn adds beside an
+answer: the follow-up suggestion (English or the localized lead that
+`localize_reply` writes, both from `_FOLLOW_UP_LEADS`), the comparison caveat,
+or a degraded-turn or live-check disclosure. A line is classified by how it
+opens, so an answer written on the same line as one of these leads is not seen;
+the pipeline writes each of them on a line of its own. Such a reply is served
+as `ABSTENTION_REPLY`, with `retrieval_mode: "abstained"` and no sources,
+citations or resources.
+
+REST does this in `_generate_localized`, before localization, and
+`_persist_personalization_turn` stores the abstention, not the footer, in
+consented memory. The stream does it in `run_chat_turn` at the `done` frame:
+it sends a `revision` with the localized abstention and a `grounding` frame
+that withdraws the sources, and the turn's log frame records the abstention.
+Machine translation rewrites a caveat or disclosure into words no fixed lead
+matches, so when the text the stream sent is exactly what `localize_reply`
+made of an English reply, the English reply decides; a translated line is then
+replaced if its English source held only the footer and those leads. Otherwise a
+reply with any other line, even one word, is served unchanged.
 
 ### Withholding a contradicted answer
 

@@ -6,6 +6,9 @@ import os
 import re
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
+
+from ..linear_text import email_spans
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
@@ -13,14 +16,31 @@ if TYPE_CHECKING:
 STORE_RAW_PROMPTS = os.getenv("STORE_RAW_PROMPTS", "false").lower() == "true"
 
 
+#: At most one space, no-break space (U+00A0, U+202F) or hyphen between the parts of a grouped mobile number.
+_SEP = r"[ \u00a0\u202f-]?"
+_MOBILE_START = r"(?<![\w+.,-])"
+
 # Uganda-specific PII patterns (LLM02)
 # NOTE: Phone pattern uses (?:^|\s|[^\w]) instead of \b before +256
 #       because \b requires a word-char boundary and '+' is not a word char.
 _PII_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b")),
     ("ug_phone", re.compile(r"(?:^|(?<=\s))(?:\+256|0)(?:7[0-9]{8}|4[0-9]{8})\b")),
+    # A mobile number in groups (G658): one optional _SEP after +256 and between
+    # 7XX, XXX and XXX, as the repository writes them; none after a leading 0,
+    # so a spaced amount starting "0 772" is not one. It may follow punctuation
+    # ("Tel:", "(", "/") but not a word, "+", or the ".", "," or "-" that join
+    # figures and references. Grouped landlines are left out because every one
+    # in App/Data is a URA office line, and URA's WhatsApp line, which ends
+    # every contact footer, is not personal data.
+    (
+        "ug_phone",
+        re.compile(
+            rf"{_MOBILE_START}(?!(?:\+256{_SEP}|0)772{_SEP}140{_SEP}000\b)"
+            rf"(?:\+256{_SEP}|0)7\d\d{_SEP}\d\d\d{_SEP}\d\d\d\b"
+        ),
+    ),
     # Standard contiguous TIN, context-bound TIN, or spaced/hyphenated variants
-    ("ug_tin", re.compile(r"(?i)(?:\bTIN\s*[:#-]?\s*|\bTax Identification Number\s*[:#-]?\s*)(1\d{9})\b|\b1\d{2}[\s-]\d{3}[-\s]\d{4}\b|\b1\d{9}\b")),
+    ("ug_tin", re.compile(r"(?i)(?:\bTIN\s*(?:[:#-]\s*)?|\bTax Identification Number\s*(?:[:#-]\s*)?)(1\d{9})\b|\b1\d{2}[\s-]\d{3}[-\s]\d{4}\b|\b1\d{9}\b")),
     # Ugandan National Identification Number: 14 characters, C + M/F (or R) +
     # 12 letters and digits, the shape vision.ocr.extract_nin_numbers reads.
     # NIRA does not publish the internal layout, so none is assumed. The former
@@ -51,6 +71,11 @@ def is_official_ura_email(email: str) -> bool:
     if not sep or not domain:
         return False
     return domain in {"ura.go.ug", "go.ug"} or domain.endswith((".ura.go.ug", ".go.ug"))
+
+
+def email_address_spans(text: str) -> Iterator[tuple[int, int]]:
+    """The spans ``re.finditer(r"\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b", text)`` gives (G715)."""
+    return email_spans(text, r"[A-Za-z0-9._%+-]", r"[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 
 
 _CURRENCY_INDICATORS_BEFORE = re.compile(r"(?i)\b(?:ugx|ush|shs|usd|eur|gbp|\$|€|£)\s*$")
@@ -133,18 +158,19 @@ def redact_pii_text(
         return text
     allowed_set = {str(v).strip() for v in (allowed_values or []) if str(v).strip()}
     result = _strip_hidden_pii_evasion(text)
+    if kinds is None or "email" in kinds:
+        parts: list[str] = []
+        kept = 0
+        for start, end in email_address_spans(result):
+            addr = result[start:end]
+            if not (is_official_ura_email(addr) or addr in allowed_set):
+                parts += (result[kept:start], "[REDACTED_EMAIL]")
+                kept = end
+        result = "".join(parts) + result[kept:]
     for pii_type, pattern in _PII_PATTERNS:
         if kinds is not None and pii_type not in kinds:
             continue
-        if pii_type == "email":
-            def _replace_email(m: re.Match[str]) -> str:
-                addr = m.group(0)
-                if is_official_ura_email(addr) or addr in allowed_set:
-                    return addr
-                return "[REDACTED_EMAIL]"
-
-            result = pattern.sub(_replace_email, result)
-        elif pii_type == "ug_tin":
+        if pii_type == "ug_tin":
             def _replace_tin(m: re.Match[str]) -> str:
                 val = m.group(0)
                 if _is_currency_boundary(m, result):
@@ -182,11 +208,12 @@ def _pii_matches(text: str) -> Iterator[tuple[str, str]]:
     if not text:
         return
     cleaned = _strip_hidden_pii_evasion(text)
+    for start, end in email_address_spans(cleaned):
+        if not is_official_ura_email(cleaned[start:end]):
+            yield "email", cleaned[start:end]
     for pii_type, pattern in _PII_PATTERNS:
         for match in pattern.finditer(cleaned):
             value = match.group(0)
-            if pii_type == "email" and is_official_ura_email(value):
-                continue
             if pii_type == "ug_tin" and _is_currency_boundary(match, cleaned):
                 continue
             if pii_type == "ug_nid" and not _is_valid_ug_nid_match(value):
@@ -240,17 +267,17 @@ def user_stated_identifiers(message: str) -> tuple[str, ...]:
 _STREAM_HOLD_TAIL_RE = re.compile(
     r"(?i)(?:"
     r"\bC[MFR][0-9A-Z -]{0,15}|"
-    r"(?<!\d[ -])\b1\d{2}(?:[ -]\d{3})?|"
-    r"(?<!\d[ -])\b\d{4}(?:[ -]\d{4}){0,2}|"
-    r"(?<!\d[ -])\b3[47]\d{2}(?:[ -]\d{6})?|"
-    r"(?:^|(?<=\s))(?:\+256|0[74]\d{0,2})(?:[ -]\d{1,3})?|"
+    r"(?<!\d[ \u00a0\u202f-])\b1\d{2}(?:[ -]\d{3})?|"
+    r"(?<!\d[ \u00a0\u202f-])\b\d{4}(?:[ -]\d{4}){0,2}|"
+    r"(?<!\d[ \u00a0\u202f-])\b3[47]\d{2}(?:[ -]\d{6})?|"
+    rf"{_MOBILE_START}(?:\+256(?:{_SEP}7\d\d(?:{_SEP}\d\d\d)?)?|07\d\d(?:{_SEP}\d\d\d)?)|"
     r"\b(?:TIN|Tax[ \t]{1,4}Identification[ \t]{1,4}Number)[ \t:#-]{0,4}"
     r")[ \t]{1,8}$"
 )
 
 
 _STREAM_CONTIGUOUS_TAIL_RE = re.compile(
-    r"(?i)(?:\bC[MFR][0-9A-Z-]{0,14}|\b[A-Z]{2}\d{1,7}|\+\d[\d-]{0,14}|\b\d[\d-]{0,18})$"
+    r"(?i)(?:\bC[MFR][0-9A-Z-]{0,14}|\b[A-Z]{2}\d{1,7}|\+\d[\d\u00a0\u202f-]{0,14}|\b\d[\d\u00a0\u202f-]{0,18})$"
 )
 
 
