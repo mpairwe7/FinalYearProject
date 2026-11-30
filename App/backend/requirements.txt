@@ -27,12 +27,12 @@ pandas>=3.0.5
 
 # Hybrid retrieval (dense + sparse + reranking)
 sentence-transformers>=6.0.0,<7
-qdrant-client>=1.19.1,<1.20
-numpy>=2.5.4,<3
+qdrant-client>=1.20.0,<1.21
+numpy>=2.5.5,<3
 
 # PDF ingestion & document processing (permissive Apache-2.0 / MIT)
 pypdfium2>=5.14.0
-pdfplumber>=0.11.0
+pdfplumber>=0.11.11
 
 # Document attachment analysis (POST /v1/documents/analyze) — DOCX/XLSX
 # extraction plus multipart form parsing for the upload endpoint. All
@@ -74,8 +74,8 @@ Pillow>=13.0.0
 # install and contradicted the `sentence-transformers>=6.0.0,<7` above — that
 # line already requires transformers 5.x, so the old floor could never be the
 # version actually resolved.
-transformers>=5.20.0,<6
-torch==2.14.1
+transformers>=5.24.0,<6
+torch==2.15.0
 accelerate>=1.2.0
 peft>=0.19.1
 bitsandbytes>=0.45.0
@@ -102,7 +102,7 @@ opentelemetry-instrumentation-httpx==0.66b2
 
 # Cloudflare free-tier + Gemini fallbacks (FLAG_CLOUDFLARE_FALLBACK)
 pydantic-settings>=2.15.0
-boto3>=1.43.114
+boto3>=1.44.9
 urllib3>=2.8.0
 # DNS-over-HTTPS resolver (research/doh_resolver.py) for DNS-broken pods (USE_DOH=true)
 dnspython>=2.9.0
