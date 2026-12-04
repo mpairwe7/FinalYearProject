@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-6/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-6/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| Procurement Ref No. | Subject Matter of the Procurement | Pre-bid meeting | Bid Securing Declaration | Date of Bid Closing |\n| --- | --- | --- | --- | --- |\n| URA/NCON/LSBA/25-26/03316 | Provision of Auctioneers, court bailiffs, Distrain agents and administrative receivers for TAM under Framework Contract | 3 rd July 2026 at 11:00am on 13 th Floor URA Tower Building PDD Board Room | Yes | 17 th July 2026 at 11:00am on 13 th Floor URA Tower Building, PDD Office |\n\nThe Bidding document shall be inspected and issued at;\nProcurement & Disposal Division,\nUganda Revenue Authority Headquarters,\n13 th Floor URA Tower Building\nP. O. Box 7279, Kampala.\nTelephone: 256 (0) 417 – 442155/6/7/8/9\nThe Bidding document in English may be collected by interested bidders upon submission of a written application Letter to the Assistant Commissioner Procurement & Disposal Division, at the address in (2) above.\nBidders are advised to visit the URA website ( ura.go.ug ), process a payment registration slip and make payment of a non-refundable fee of UGX 100,000 (Uganda Shillings One Hundred Thousand) as tender fees for the bidding document to any of the banks authorized to receive Non-Refundable fees on behalf of URA.\nA pre – bid meeting shall be held at 11:00am on Friday 3 rd July 2026 at the address in (2) above.\nThe detailed bid notice is available at the Entity’s website at ura.go.ug and at www.ppda.go.ug\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "f2fa927b428b603c",
+  "raw_sha256": "54d65d4fe5085a27e656c62e20cab650b88c98183b78e831075f55f12debfa23",
+  "timestamp": "2026-12-04T05:28:27Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-06-25",
+  "modified_at": "2026-06-25",
+  "date_source": "meta",
+  "section": "News, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "Procurement Ref No.",
+        "Subject Matter of the Procurement",
+        "Pre-bid meeting",
+        "Bid Securing Declaration",
+        "Date of Bid Closing"
+      ],
+      "rows": [
+        [
+          "URA/NCON/LSBA/25-26/03316",
+          "Provision of Auctioneers, court bailiffs, Distrain agents and administrative receivers for TAM under Framework Contract",
+          "3 rd July 2026 at 11:00am on 13 th Floor URA Tower Building PDD Board Room",
+          "Yes",
+          "17 th July 2026 at 11:00am on 13 th Floor URA Tower Building, PDD Office"
+        ]
+      ],
+      "row_count": 1
+    }
+  ]
+}

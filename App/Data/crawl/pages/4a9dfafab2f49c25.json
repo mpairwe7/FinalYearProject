@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/annual-press-brief-2020-21/",
+  "requested_url": "https://ura.go.ug/en/annual-press-brief-2020-21/",
+  "title": "Annual Press Brief 2020/21 - Uganda Revenue Authority",
+  "text": "# Annual Press Brief 2020/21\n10377_Press_brief_2020_21_14th__July_Final_Version\nAdd to Bookmarks ( 0 )",
+  "content_hash": "4a9dfafab2f49c25",
+  "raw_sha256": "06197632a3fc01e38fa7037f9c480f4ec72b71e6f89cf20b82061c65aa64ae23",
+  "timestamp": "2026-12-04T05:29:12Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2021-11-15",
+  "modified_at": "2022-12-13",
+  "date_source": "meta",
+  "section": "Press Releases",
+  "hidden_chars": 146,
+  "hidden_excerpt": "xxxxxx | by Innocent Suta | Close | Close | Share now | by Innocent Suta | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [
+    "https://ura.go.ug/storage/2022/12/10377_Press_brief_2020_21_14th__July_Final_Version.pdf"
+  ],
+  "tables": []
+}
