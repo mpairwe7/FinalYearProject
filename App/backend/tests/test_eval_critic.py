@@ -68,3 +68,11 @@ def test_the_gate_names_a_wrong_answer_that_was_accepted(report: eval_critic.Cri
     ok, why = eval_critic.critic_gate(eval_critic.CriticReport(cases=N, table=table))
     assert not ok
     assert "wrong_restating_input under none" in why
+
+
+def test_the_gate_wants_a_correct_answer_verified_not_merely_accepted(report: eval_critic.CriticReport) -> None:
+    table = {kind: {c: dict(row) for c, row in by_c.items()} for kind, by_c in report.table.items()}
+    table["correct"]["calculator_output"] = {"accepted": 0, "accepted_unverified": N, "rejected": 0}
+    ok, why = eval_critic.critic_gate(eval_critic.CriticReport(cases=N, table=table))
+    assert not ok
+    assert f"correct under calculator_output: {N} not verified" in why

@@ -228,7 +228,10 @@ Evaluated across 16 Ugandan tax heads (`paye`, `vat`, `withholding`, `rental`, `
    answers beside the calculator's own output in the harness (G721, ADR-0070).
    `python -m app.agents.eval_critic` measures the check over 14 questions covering every
    calculator the planner reaches. Any derived field still verifies an answer, so an answer
-   that states the wrong one of two calculated figures as the headline passes (G722). When every model tier fails, or a graph draft is not supported by its
+   that states the wrong one of two calculated figures as the headline passes (G722).
+   An answer with no calculated figure of UGX 1,000 or more is recorded as unverified and
+   proceeds without a revision. A wrong amount under UGX 1,000 is in that class, because a
+   small number also matches years, section numbers and list indices. When every model tier fails, or a graph draft is not supported by its
    passages, the reply is the closest passage found, labelled as a fallback. That can be web
    commentary if nothing official was found (G369). See [ADR-0022](../../../docs/adr/0022-control-integrity-turn-accounting-and-verified-release.md).
 9. **What the screen claims (2026-11-13)**: the web chat's badges follow the answer

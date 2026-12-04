@@ -186,10 +186,14 @@ def _refusal(folder: Path) -> str:
         ("1. Extract the amount", "1. Explain the UGX 2,820,000 threshold", "'2,820,000'"),
         ("1. Extract the amount", "1. Check the 45-day window", "'45-day'"),
         ("Works out the VAT on a sale.", "Works out VAT at 18% on a sale.", "'18%'"),
+        ("1. Extract the amount", "1. State VAT18% on the sale", "'VAT18%'"),
+        ("1. Extract the amount", "1. Charge UGX500000", "'UGX500000'"),
+        ("# Sample", "# Sample for FY2026", "'FY2026'"),
         ('{"amount": 500000}', '{"amount": }', "not valid JSON"),
         ("name: sample-skill\n", "name: sample-skill\nallowed-tools: calculate_vat\n", "never approves a tool"),
         ("Present the VAT.", "Present the VAT. See https://www.ura.go.ug for more.", "links nowhere"),
         ("Present the VAT.", "Present the VAT, as [the guide](guide.md) shows.", "links nowhere"),
+        ("Present the VAT.", 'Present the VAT, as <a href="guide.html">the guide</a> shows.', "links nowhere"),
     ],
 )
 def test_a_skill_that_breaks_a_rule_is_refused(tmp_path: Path, old: str, new: str, rule: str) -> None:
@@ -199,6 +203,14 @@ def test_a_skill_that_breaks_a_rule_is_refused(tmp_path: Path, old: str, new: st
 def test_a_number_is_refused_with_where_it_comes_from(tmp_path: Path) -> None:
     reason = _refusal(_filled_template(tmp_path, **{"1. Extract the amount": "1. State the 15th deadline"}))
     assert "come from the tool result or the retrieved passages" in reason
+
+
+def test_a_number_in_the_name_is_refused(tmp_path: Path) -> None:
+    """The name becomes the intent, which heads the outline in the prompt."""
+    folder = _filled_template(tmp_path, **{"name: sample-skill": "name: vat-18-rate"}).rename(tmp_path / "vat-18-rate")
+    with pytest.raises(SkillError) as err:
+        parse_skill(folder)
+    assert "the name states 'vat-18-rate'" in err.value.reason
 
 
 def test_a_scripts_folder_is_refused(tmp_path: Path) -> None:

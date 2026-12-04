@@ -377,6 +377,15 @@ class RestatedInputTests(unittest.TestCase):
         self.assertFalse(verdict)
         self.assertEqual(detail["expected"], {})
 
+    def test_a_rounded_echo_of_the_input_is_still_the_input(self) -> None:
+        """A calculator rounds its echo to the cent: 500,000.125 comes back as 500,000.13."""
+        tool = _Recorder({"ok": True, "net": 500000.13, "vat": 90000.02, "gross": 590000.15})
+        verdict, detail = verify_money(
+            "How much VAT on UGX 500,000.125?", "On UGX 500,000.125 the VAT is UGX 117,000. [1]", tool
+        )
+        self.assertFalse(verdict)
+        self.assertEqual(detail["expected"], {"gross": 590000.15, "vat": 90000.02})
+
     def test_an_answer_the_old_check_rejected_is_still_rejected(self) -> None:
         """Only an answer that matched the restated input changes outcome."""
         tool = _Recorder({"ok": True, "net": 500000.0, "vat": 90000.0, "gross": 590000.0,

@@ -74,23 +74,40 @@ class SkillFile:
 def first_number(text: str) -> str:
     """The first number *text* states, or ``""``.
 
-    A digit starts a number unless a letter, a digit or an underscore comes
-    right before it, so "B2G" and ``evaluate_b2g_and_uesw_clearance`` state none.
+    Digits state no number only inside a word or an identifier, with a letter
+    or an underscore on both sides: "B2G", ``evaluate_b2g_and_uesw_clearance``.
+    "UGX500000", "VAT18%" and "FY2026-27" each state one.
     """
-    for i, ch in enumerate(text):
-        if ch.isdigit() and not (i and (text[i - 1].isalnum() or text[i - 1] == "_")):
-            end = i
-            while end < len(text) and not text[end].isspace():
+
+    def in_word(ch: str) -> bool:
+        return ch.isalpha() or ch == "_"
+
+    i, n = 0, len(text)
+    while i < n:
+        if not text[i].isdigit():
+            i += 1
+            continue
+        end = i
+        while end < n and text[end].isdigit():
+            end += 1
+        if not (i and in_word(text[i - 1]) and end < n and in_word(text[end])):
+            start = i
+            while start and not text[start - 1].isspace():
+                start -= 1
+            while end < n and not text[end].isspace():
                 end += 1
-            return text[i:end]
+            return text[start:end]
+        i = end
     return ""
 
 
 def _links(line: str) -> bool:
-    stripped = line.lstrip()
+    stripped, lowered = line.lstrip(), line.lower()
     return (
-        "http://" in line
-        or "https://" in line
+        "http://" in lowered
+        or "https://" in lowered
+        or "href" in lowered
+        or "<a " in lowered
         or "](" in line
         or (stripped.startswith("[") and "]:" in stripped)
     )
@@ -223,7 +240,8 @@ def parse_skill(folder: Path) -> SkillFile:
             raise refuse("the tool arguments are a JSON object")
     notes = " ".join(filter(None, sections.get("Notes", [])))
 
-    model_visible = [("description", description), ("title", title), ("notes", notes)]
+    # The name becomes the intent, which heads the outline in the prompt.
+    model_visible = [("name", name), ("description", description), ("title", title), ("notes", notes)]
     model_visible += [(f"step {i}", step) for i, step in enumerate(steps, 1)]
     for where, text in model_visible:
         stated = first_number(text)

@@ -140,7 +140,7 @@ def run_critic_eval(cases: list[tuple[str, str]] | None = None) -> CriticReport:
 
 
 def critic_gate(report: CriticReport | None = None) -> tuple[bool, str]:
-    """Every wrong kind is rejected everywhere; every correct answer is accepted.
+    """Every wrong kind is rejected everywhere; every correct answer is accepted as verified.
 
     A correct answer is gated only where the check can recognise it: with
     no sources and beside the calculator's output.
@@ -153,9 +153,9 @@ def critic_gate(report: CriticReport | None = None) -> tuple[bool, str]:
         if row["rejected"] != report.cases
     ]
     failures += [
-        f"correct under {condition}: {report.table['correct'][condition]['rejected']} rejected"
+        f"correct under {condition}: {report.cases - report.table['correct'][condition]['accepted']} not verified"
         for condition in ("none", "calculator_output")
-        if report.table["correct"][condition]["rejected"]
+        if report.table["correct"][condition]["accepted"] != report.cases
     ]
     if failures:
         return False, "; ".join(failures)

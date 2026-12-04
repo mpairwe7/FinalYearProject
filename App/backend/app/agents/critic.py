@@ -207,7 +207,8 @@ def verify_money(query: str, answer: str, call_tool: Any) -> tuple[bool | None, 
         return None, {"skipped": "no verifiable figure in the result"}
     supplied = {float(v) for v in plan.params.values()
                 if isinstance(v, (int, float)) and not isinstance(v, bool)}
-    derived = [(key, value) for key, value in fields if value not in supplied]
+    # A calculator rounds to the cent, so its echo of the input may differ by a fraction of a shilling.
+    derived = [(key, value) for key, value in fields if not any(abs(value - given) <= 0.01 for given in supplied)]
 
     stated = canonical_amounts(_CITATION_MARKER_RE.sub(" ", answer))
     if not stated:

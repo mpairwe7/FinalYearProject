@@ -38,7 +38,7 @@ Option 3.
 - **One procedure is one folder.** `App/backend/app/memory/skills/<name>/` holds `SKILL.md` and `evals/trigger-queries.json`, and nothing else. `memory/skill_catalog.py` parses the folders at import, and `procedural.py` builds the curated exemplars and the skill listing from what it parsed. The `_template/` folder is the starting point for a new procedure and is never loaded. See [How to add a procedure skill](../runbooks/add-a-procedure-skill.md).
 - **The validator holds the standard's rules.** `name` is 1 to 64 characters of `a-z`, `0-9` and hyphens and equals the folder name. `description` is 1 to 1024 characters. `metadata` maps strings to strings. An unknown frontmatter key is refused. The file stays under 500 lines.
 - **The validator holds four rules of this assistant.**
-  - **No number.** The description, the title, every step and the notes state no number. A threshold, a rate, a deadline, a section number or a form code comes from the tool result or the retrieved passages. The example question is exempt, because it is a taxpayer's own words.
+  - **No number.** The name, the description, the title, every step and the notes state no number. Digits pass only inside a word, as in "B2G": "UGX500000" and "VAT18%" are refused. A threshold, a rate, a deadline, a section number or a form code comes from the tool result or the retrieved passages. The example question is exempt, because it is a taxpayer's own words.
   - **No link.** A document that a skill points at becomes part of the skill's instructions (OWASP Agentic Skills Top 10, AST05).
   - **No other file.** A skill folder has no `scripts/`, `references/` or `assets/`. A study of 31,132 public skills found that skills with scripts were 2.12 times more likely to hold a vulnerability.
   - **No `allowed-tools`.** The standard defines that field as tools "pre-approved to run". Here a tool's risk tier decides what runs (ADR-0022), and a skill never approves a tool.
@@ -68,7 +68,7 @@ This change deliberately does not do four things.
 
 ## Confirmation
 
-- `App/tests/agents/test_skill_catalog.py` (65 tests) is the gate:
+- `App/tests/agents/test_skill_catalog.py` is the gate:
   - the catalog refuses nothing and holds the twelve procedures
   - every trigger has a skill, and every skill has a trigger
   - each skill's trigger queries get that skill, and its near misses do not
@@ -76,10 +76,10 @@ This change deliberately does not do four things.
   - each rendered outline is the skill's steps and states no number
   - every tool a skill names is served, and its example arguments run
   - the template parses once filled, and is never loaded
-  - a wrong name, a missing description, an unknown key, one step, a figure, a link, a `scripts/` folder, `allowed-tools`, malformed arguments and a duplicate id are each refused
+  - a wrong name, a number in the name, a missing description, an unknown key, one step, a figure, a figure glued to a word, a link, an HTML anchor, a `scripts/` folder, `allowed-tools`, malformed arguments and a duplicate id are each refused
   - the root `.dockerignore` keeps the files in the image
 - Which question gets which procedure is the same on both commits. Over the 1,113 distinct FAQ questions, 35 get a procedure on the parent and 35 on this change, each the same one. The 12 example questions and the 72 trigger queries agree too. The triggers were not edited.
-- `App/tests/agents/test_procedural_memory_safety.py` (39 tests) passes unchanged.
+- `App/tests/agents/test_procedural_memory_safety.py` passes unchanged.
 
 Sources, read on 2026-12-04. "Direct" means this change's author fetched the page. "Research pass" means a delegated reader opened the page in the same session and quoted it.
 

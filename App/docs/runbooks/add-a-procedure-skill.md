@@ -53,19 +53,19 @@ Each procedure is an Agent Skills folder under `App/backend/app/memory/skills/`.
    that must not (`"should_trigger": false`). "What is PAYE?" is a near miss for
    `calculate-paye`.
 
-5. Run the gate and the procedural memory tests:
+5. Update the list of twelve names in `test_skill_catalog.py`, and update the
+   procedure count in `App/docs/RAG_ARCHITECTURE.md`.
+
+6. Run the gate and the procedural memory tests:
 
    ```bash
    PYTHONPATH=App/backend python -m pytest App/tests/agents/test_skill_catalog.py \
      App/tests/agents/test_procedural_memory_safety.py -q
    ```
 
-6. Update the list of twelve names in `test_skill_catalog.py`, and update the
-   procedure count in `App/docs/RAG_ARCHITECTURE.md`.
-
 ## Change a procedure
 
-Edit its `SKILL.md`, then run step 5. A change to its trigger also needs new
+Edit its `SKILL.md`, then run step 6. A change to its trigger also needs new
 trigger queries. `test_procedural_memory_safety.py` holds the share of FAQ questions
 that get any procedure at or under 6%.
 
