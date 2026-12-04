@@ -20,8 +20,9 @@ folders when the service starts.
   or the notes, unless the word is a listed term ("B2G") or one of the skill's
   own tool names (G720). A figure spelled in letters is yours to keep out.
 - Those texts hold only ASCII letters, digits, spaces and `' ( ) + , - . / > ; ? ! & _`.
-  Reword a step that needs a colon or a quotation mark. The only host a
-  procedure may name is one under `.go.ug`.
+  Reword a step that needs a colon or a quotation mark. A word with a dot
+  inside it must be a listed host (`HOSTS` in the catalog module, today
+  `portal.ura.go.ug`).
 - A skill never approves a tool. The tool's own risk tier does (ADR-0022), so the
   validator refuses `allowed-tools`.
 

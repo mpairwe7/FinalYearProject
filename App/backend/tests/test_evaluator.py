@@ -381,6 +381,16 @@ class RestatedInputTests(unittest.TestCase):
         )
         self.assertIsNone(verdict)
 
+    def test_the_restated_input_is_not_evidence_for_a_figure_close_to_it(self) -> None:
+        """Take-home on a salary just over the threshold is within the tolerance of the salary."""
+        tool = _Recorder({"ok": True, "monthly_gross": 340000.0, "paye": 1000.0, "net_take_home": 339000.0})
+        query = "Calculate PAYE for 340,000"
+        wrong, _detail = verify_money(query, "On UGX 340,000 the PAYE is UGX 45,000. [1]", tool)
+        self.assertIsNone(wrong)
+        right, detail = verify_money(query, "On UGX 340,000 you take home UGX 339,000. [1]", tool)
+        self.assertTrue(right)
+        self.assertEqual(detail["matched_field"], "net_take_home")
+
     def test_an_answer_the_old_check_rejected_is_rejected_exactly_as_before(self) -> None:
         """Only a pass that rested on the restated input changes. A rejection keeps its detail,
         so the revision is told what it was told before."""

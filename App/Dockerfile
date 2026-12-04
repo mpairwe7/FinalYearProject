@@ -56,10 +56,12 @@ FROM python:3.14.8-slim-bookworm@sha256:44e000a07b48bef1517a2b14adc93c17af728ca9
 
 # checkov:skip=CKV_DOCKER_9:apt below is a package upgraded for CVE-2026-109518; the command is apt-get
 # Keep OS packages current with bookworm-security errata (fixes perl-base,
-# libpcre2, openssl/libssl3 3.0.22-1~deb12u2 CVE-2026-84782, apt/libapt-pkg6.0 2.6.2 CVE-2026-109518).
+# libpcre2, openssl/libssl3 3.0.22-1~deb12u2 CVE-2026-84782, apt/libapt-pkg6.0 2.6.2 CVE-2026-109518,
+# zlib1g 1:1.2.13.dfsg-1+deb12u1 CVE-2026-85091, libzstd1 1.5.4+dfsg2-5+deb12u1 CVE-2026-124851).
+# Naming a package changes this layer, so a cached copy built before its fix is not reused.
 RUN apt-get update \
     && apt-get -y --no-install-recommends dist-upgrade \
-    && apt-get install -y --no-install-recommends --only-upgrade openssl libssl3 apt libapt-pkg6.0 \
+    && apt-get install -y --no-install-recommends --only-upgrade openssl libssl3 apt libapt-pkg6.0 zlib1g libzstd1 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

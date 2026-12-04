@@ -220,7 +220,8 @@ Evaluated across 16 Ugandan tax heads (`paye`, `vat`, `withholding`, `rental`, `
    and under `evaluator_optimizer`. On other tiers it only measures, so a figure that does
    not contradict a passage can still be shown (G360). Number words in Ugandan languages are
    not held (G364). The money check recomputes a calculation answer and verifies it only on a figure
-   the calculator derived. It used to verify a match with the taxpayer's own amount, which
+   the calculator derived. The taxpayer's own amount is never evidence, even when a
+   calculated figure lies within one percent of it. It used to verify a match with the taxpayer's own amount, which
    every calculator result repeats. On a turn with no passages, verified facts or tool
    outputs the lock does not run, so a wrong figure beside the restated amount was recorded
    as verified. It is now recorded as unverified and still proceeds, because the check
@@ -230,9 +231,9 @@ Evaluated across 16 Ugandan tax heads (`paye`, `vat`, `withholding`, `rental`, `
    output, through its sum, difference and twelfth expansion (G722).
    `python -m app.agents.eval_critic` measures the check over 14 questions covering every
    calculator the planner reaches. Any derived field verifies an answer, so an answer that
-   states the wrong one of two calculated figures as the headline passes (G722). A wrong
-   amount under UGX 1,000 is never checked, because a small number also matches years,
-   section numbers and list indices. When every model tier fails, or a graph draft is not supported by its
+   states the wrong one of two calculated figures as the headline passes (G722). The figure
+   lock ignores an amount under UGX 1,000, and the money check verifies on no field under
+   UGX 1,000, because a small number also matches years, section numbers and list indices. When every model tier fails, or a graph draft is not supported by its
    passages, the reply is the closest passage found, labelled as a fallback. That can be web
    commentary if nothing official was found (G369). See [ADR-0022](../../../docs/adr/0022-control-integrity-turn-accounting-and-verified-release.md).
 9. **What the screen claims (2026-11-13)**: the web chat's badges follow the answer
