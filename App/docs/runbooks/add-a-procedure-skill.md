@@ -46,7 +46,10 @@ folders when the service starts.
      `ura-domain`: the group folder is the domain, and the validator refuses the key.
      Name a tool that the MCP client serves, or a guided workflow in
      `App/backend/app/workflows/flows/`. The gate refuses any other name, and it
-     calls the first tool with the example's arguments.
+     calls the first tool with the example's arguments. A tool must also be at or
+     under the ceiling in `App/backend/app/permissions/skills.yaml`: risk `low` and
+     read-only, as `permissions/tools.yaml` records it. The ceiling is not an approval:
+     the tool's own risk tier still decides each call (ADR-0022, ADR-0071).
    - `## Steps` is a numbered list, one step per line, two to twelve steps.
    - `## Example` holds one taxpayer question, then an optional fenced `json`
      block of tool arguments. The example may state figures.
@@ -70,7 +73,8 @@ folders when the service starts.
 
    ```bash
    PYTHONPATH=App/backend python -m pytest App/tests/agents/test_skill_catalog.py \
-     App/tests/agents/test_procedural_memory_safety.py -q
+     App/tests/agents/test_procedural_memory_safety.py \
+     App/tests/agents/test_agent_assets_in_sync.py -q
    ```
 
 ## Change a procedure
