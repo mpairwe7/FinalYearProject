@@ -4,8 +4,10 @@ Use this guide to add a curated procedure to procedural memory, or to change one
 A curated procedure is the operating sequence the assistant puts into the
 generation prompt when a question satisfies its trigger (ADR-0069).
 
-Each procedure is an Agent Skills folder under `App/backend/app/memory/skills/`.
-`memory/skill_catalog.py` reads the folders when the service starts.
+Each procedure is an Agent Skills folder under `App/backend/app/skills/<group>/`.
+The group folder is the procedure's domain: `domestic-tax`, `compliance`,
+`onboarding`, `mda-ntr` or `customs` (ADR-0071). `app/skills/catalog.py` reads the
+folders when the service starts.
 `procedural._CURATED_TRIGGERS` decides which question gets which procedure.
 
 ## Before you start
@@ -26,11 +28,14 @@ Each procedure is an Agent Skills folder under `App/backend/app/memory/skills/`.
 
 ## Add a procedure
 
-1. Copy the template. The folder name is the skill's `name`: lowercase letters,
-   digits and single hyphens.
+1. Pick the group folder for the procedure's domain. A new group needs a reason: its
+   name follows the skill-name rule, holds no digit, and with `-` as `_` becomes
+   the domain of every procedure in it. Copy the template into the group. The folder
+   name is the skill's `name`: lowercase letters, digits and single hyphens, unique
+   across groups.
 
    ```bash
-   cp -r App/backend/app/memory/skills/_template App/backend/app/memory/skills/<name>
+   cp -r App/backend/app/skills/_template App/backend/app/skills/<group>/<name>
    ```
 
 2. Fill `SKILL.md`. Replace every `<...>` placeholder.
@@ -38,10 +43,14 @@ Each procedure is an Agent Skills folder under `App/backend/app/memory/skills/`.
    - `description` says what the procedure does and when to use it, in at most
      1024 characters.
    - `metadata.ura-id` is `ex-<slug>-NN`. Use the next free `NN`; it orders the catalog.
-   - `metadata.ura-domain` and each name in `metadata.ura-tools` are snake_case identifiers.
+   - Each name in `metadata.ura-tools` is a snake_case identifier. There is no
+     `ura-domain`: the group folder is the domain, and the validator refuses the key.
      Name a tool that the MCP client serves, or a guided workflow in
      `App/backend/app/workflows/flows/`. The gate refuses any other name, and it
-     calls the first tool with the example's arguments.
+     calls the first tool with the example's arguments. A tool must also be at or
+     under the ceiling in `App/backend/app/permissions/skills.yaml`: risk `low` and
+     read-only, as `permissions/tools.yaml` records it. The ceiling is not an approval:
+     the tool's own risk tier still decides each call (ADR-0022, ADR-0071).
    - `## Steps` is a numbered list, one step per line, two to twelve steps.
    - `## Example` holds one taxpayer question, then an optional fenced `json`
      block of tool arguments. The example may state figures.
@@ -65,7 +74,8 @@ Each procedure is an Agent Skills folder under `App/backend/app/memory/skills/`.
 
    ```bash
    PYTHONPATH=App/backend python -m pytest App/tests/agents/test_skill_catalog.py \
-     App/tests/agents/test_procedural_memory_safety.py -q
+     App/tests/agents/test_procedural_memory_safety.py \
+     App/tests/agents/test_agent_assets_in_sync.py -q
    ```
 
 ## Change a procedure
@@ -80,5 +90,5 @@ A refused folder is left out and logged at error level as
 `curated procedure refused: <folder>: <rule>`. The other procedures still load.
 `test_skill_catalog.py` fails in CI on the same file, so a refusal in production
 means the image differs from the reviewed tree. Check that the image contains
-`app/memory/skills/`. A `**/*.md` line in the root `.dockerignore` would drop it,
+`app/skills/`. A `**/*.md` line in the root `.dockerignore` would drop it,
 which `test_the_image_keeps_the_skill_files` checks.

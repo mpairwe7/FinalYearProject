@@ -141,6 +141,11 @@ With `risk_tiered_autonomy_gates` on, `ToolSchema.risk` is the floor of the tier
 the gate applies. `high` needs an officer and opens a ticket, `critical` is
 refused, and `escalate_to_human` is never held (ADR-0022).
 
+`App/backend/app/permissions/tools.yaml` records what each served tool declares
+(risk, read-only, destructive and open-world flags, confirmation, scopes and
+roles), and CI fails when the record and the code differ, so a permission change
+lands with `python -m app.permissions --write` and its diff (ADR-0071).
+
 ### Adding a new tool — the 3-step recipe
 
 1. Create `backend/app/tools/mytool.py` that inherits `Tool`:

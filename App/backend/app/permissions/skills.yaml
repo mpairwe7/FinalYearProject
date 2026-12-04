@@ -1,0 +1,10 @@
+# What a curated procedure (app/skills/<group>/<name>/SKILL.md) may name in ura-tools.
+# A skill never approves a tool: the tool's own ToolSchema and app.mcp.policy decide
+# whether a call runs (ADR-0022, ADR-0069). This ceiling only bounds which tools a
+# procedure may put in front of the model (OWASP Agentic Skills AST03, ADR-0071).
+# Checked by `python -m app.permissions --check` against tools.yaml, and by
+# App/tests/agents/test_agent_assets_in_sync.py.
+max_risk: low
+read_only: true
+# A skill may also name a guided workflow: a file in app/workflows/flows/.
+guided_workflows: true

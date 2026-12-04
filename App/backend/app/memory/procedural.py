@@ -11,9 +11,9 @@ so a section number written here would be quoted to taxpayers as statute.
 Statutory citations come from retrieved passages and tool results, which carry
 their own sources (G245).
 
-The curated exemplars are the Agent Skills files under ``skills/``, read by
-:mod:`.skill_catalog`, which refuses a numeral or a link in a skill's name,
-description, title, steps and notes (ADR-0069). Seven of the twelve procedures typed a figure into the
+The curated exemplars are the Agent Skills files under ``app/skills/<group>/``,
+read by :mod:`app.skills`, which refuses a numeral or a link in a skill's name,
+description, title, steps and notes (ADR-0069, ADR-0071). Seven of the twelve procedures typed a figure into the
 outline before they moved there (G720).
 
 Only curated exemplars, matched by their reviewed triggers
@@ -35,10 +35,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .skill_catalog import MAX_PLAN_STEPS as _MAX_PLAN_STEPS
-from .skill_catalog import MAX_STEP_CHARS as _MAX_STEP_CHARS
-from .skill_catalog import TOOL_NAME_RE as _TOOL_NAME_RE
-from .skill_catalog import SkillFile, load_catalog
+from ..skills import MAX_PLAN_STEPS as _MAX_PLAN_STEPS
+from ..skills import MAX_STEP_CHARS as _MAX_STEP_CHARS
+from ..skills import TOOL_NAME_RE as _TOOL_NAME_RE
+from ..skills import SkillFile, load_catalog
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +134,7 @@ def _exemplar(skill: SkillFile) -> TrajectoryExemplar:
     )
 
 
-#: The curated procedures: the Agent Skills files under ``skills/`` (ADR-0069).
+#: The curated procedures: the Agent Skills files under ``app/skills/`` (ADR-0069).
 _CATALOG, _ = load_catalog()
 _DEFAULT_EXEMPLARS: list[TrajectoryExemplar] = [_exemplar(skill) for skill in _CATALOG]
 _CURATED_BY_ID: dict[str, TrajectoryExemplar] = {ex.exemplar_id: ex for ex in _DEFAULT_EXEMPLARS}

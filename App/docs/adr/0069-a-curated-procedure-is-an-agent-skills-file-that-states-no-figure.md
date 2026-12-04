@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2026-12-04.
+Accepted, 2026-12-04. Amended by ADR-0071: the skill folders are now `App/backend/app/skills/<group>/<name>/`, the loader is `skills/catalog.py`, and a skill's domain is its group folder. The paths below are the ones this decision was made with.
 
 ## Context and Problem Statement
 

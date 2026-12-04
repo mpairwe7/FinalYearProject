@@ -1,0 +1,294 @@
+# What each tool served outside production declares about its permissions (OWASP
+# ASI02, ADR-0071); production serves a subset, without the simulator connectors.
+# The tool's ToolSchema is what runs: app.mcp.policy.authorize_tool_call enforces it.
+# This file is the reviewed record of those declarations, so a permission change
+# shows up here as a diff. A tool lists its namespace and each field that differs
+# from the defaults. Regenerate it, never edit it by hand, from App/backend:
+#   PYTHONPATH=. python -m app.permissions --write
+# CI fails when it and the served tools differ (App/tests/agents/test_agent_assets_in_sync.py).
+defaults:
+  risk: low
+  read_only: true
+  destructive: false
+  open_world: false
+  idempotent: true
+  requires_confirmation: false
+  required_scopes: []
+  allowed_roles: []
+  scope_exempt_roles: []
+tools:
+  assess_emotional_tone:
+    namespace: empathy
+  assess_life_event_tax_onboarding:
+    namespace: tax_calculator
+  audit_tax_document:
+    namespace: tax_calculator
+  build_new_taxpayer_compliance_shield:
+    namespace: tax_calculator
+  bwims_consignment_status:
+    namespace: bwims
+  bwims_release_clearance:
+    namespace: bwims
+    risk: medium
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  bwims_warehouse_inventory:
+    namespace: bwims
+  calculate_advance_vehicle_tax:
+    namespace: tax_calculator
+  calculate_capital_gains:
+    namespace: tax_calculator
+  calculate_corporation_tax:
+    namespace: tax_calculator
+  calculate_customs_duty:
+    namespace: tax_calculator
+  calculate_digital_services_tax:
+    namespace: tax_calculator
+  calculate_excise_duty:
+    namespace: tax_calculator
+  calculate_gaming_tax:
+    namespace: tax_calculator
+  calculate_paye:
+    namespace: tax_calculator
+  calculate_presumptive_or_startup_tax:
+    namespace: tax_calculator
+  calculate_rental_tax:
+    namespace: tax_calculator
+  calculate_stamp_duty:
+    namespace: tax_calculator
+  calculate_vat:
+    namespace: tax_calculator
+  calculate_withholding:
+    namespace: tax_calculator
+  check_vat_registration:
+    namespace: tax_calculator
+  compare_tax_years:
+    namespace: rates
+  convert_currency:
+    namespace: tax_calculator
+  determine_residency:
+    namespace: tax_calculator
+  dts_activate_stamps:
+    namespace: digital_tax_stamps
+    risk: medium
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  dts_order_stamps:
+    namespace: digital_tax_stamps
+    risk: medium
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  dts_taxpayer_status:
+    namespace: digital_tax_stamps
+  dts_verify_stamp:
+    namespace: digital_tax_stamps
+  efris_credit_note:
+    namespace: efris
+    risk: high
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+    scope_exempt_roles: [ura_staff, ura_admin]
+  efris_fiscal_invoice:
+    namespace: efris
+    risk: medium
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin, taxpayer]
+  efris_stock_management:
+    namespace: efris
+    risk: medium
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin, taxpayer]
+  efris_taxpayer_status:
+    namespace: efris
+  escalate_to_human:
+    namespace: core
+    risk: medium
+    read_only: false
+    idempotent: false
+    required_scopes: [ticket_escalation]
+    scope_exempt_roles: [verified_taxpayer, ura_staff, ura_admin, ura_auditor]
+  evaluate_b2g_and_uesw_clearance:
+    namespace: tax_calculator
+  explain_tax_concept:
+    namespace: education
+  get_current_date:
+    namespace: calendar
+  get_next_deadlines:
+    namespace: calendar
+  graph_effective_on:
+    namespace: tax_graph
+  graph_rate_history:
+    namespace: tax_graph
+  graph_resolve_rate:
+    namespace: tax_graph
+  kernel_compute_penalty:
+    namespace: tax_graph
+  kernel_explain:
+    namespace: tax_graph
+  kernel_fact:
+    namespace: tax_graph
+  kernel_obligations:
+    namespace: tax_graph
+  kernel_penalties:
+    namespace: tax_graph
+  list_available_rates:
+    namespace: rates
+  lookup_rate:
+    namespace: rates
+  memory_discard:
+    namespace: core
+    risk: medium
+    read_only: false
+    destructive: true
+    required_scopes: [personalization]
+    scope_exempt_roles: [verified_taxpayer, ura_staff, ura_admin]
+  memory_recall:
+    namespace: core
+  memory_store:
+    namespace: core
+    risk: medium
+    read_only: false
+    idempotent: false
+    required_scopes: [personalization]
+    scope_exempt_roles: [verified_taxpayer, ura_staff, ura_admin]
+  navigate_external_portal:
+    namespace: portal_navigator
+    open_world: true
+  objection_requirements:
+    namespace: tax_calculator
+  payment_checkout_settle:
+    namespace: payment_system
+    risk: high
+    read_only: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+    scope_exempt_roles: [ura_staff, ura_admin]
+  payment_generate_prn:
+    namespace: payment_system
+    risk: medium
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  payment_reactivate_prn:
+    namespace: payment_system
+    risk: medium
+    read_only: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  payment_verify_advance_tax:
+    namespace: payment_system
+  payment_view_status:
+    namespace: payment_system
+  penalty_late_filing:
+    namespace: tax_calculator
+  resolve_efris_and_account_recovery:
+    namespace: tax_calculator
+  resolve_mda_ntr_payment:
+    namespace: tax_calculator
+  search_ura_knowledge_base:
+    namespace: rag
+    open_world: true
+  semantic_metric_catalogue:
+    namespace: semantic_layer
+    risk: high
+    required_scopes: [analytics]
+    allowed_roles: [ura_staff, ura_admin]
+    scope_exempt_roles: [ura_staff, ura_admin]
+  semantic_metric_query:
+    namespace: semantic_layer
+    risk: high
+    required_scopes: [analytics]
+    allowed_roles: [ura_staff, ura_admin]
+    scope_exempt_roles: [ura_staff, ura_admin]
+  simulate_tax_relief_and_instalments:
+    namespace: tax_calculator
+  task_cancel:
+    namespace: tasks
+    risk: medium
+    read_only: false
+  task_create:
+    namespace: tasks
+    risk: medium
+    read_only: false
+  task_get:
+    namespace: tasks
+  tin_apply_individual:
+    namespace: tin_registration
+    risk: medium
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  tin_apply_non_individual:
+    namespace: tin_registration
+    risk: medium
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  tin_search_verify:
+    namespace: tin_registration
+  tin_tax_obligations:
+    namespace: tin_registration
+    risk: medium
+    read_only: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  ura_account_profile:
+    namespace: ura_account
+    risk: high
+    open_world: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin, ura_auditor]
+  ura_action_proposal:
+    namespace: ura_actions
+    risk: critical
+    read_only: false
+    destructive: true
+    open_world: true
+    requires_confirmation: true
+    required_scopes: [ura_account_access, ura_actions]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  ursb_compliance_status:
+    namespace: ursb
+  ursb_register_business:
+    namespace: ursb
+    risk: medium
+    read_only: false
+    idempotent: false
+    requires_confirmation: true
+    required_scopes: [ura_account_access]
+    allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
+  ursb_verify_business:
+    namespace: ursb
+  value_benefit_in_kind:
+    namespace: tax_calculator
+  vat_input_claim_eligibility:
+    namespace: tax_calculator
+  wht_non_resident_service:
+    namespace: tax_calculator

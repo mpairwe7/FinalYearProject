@@ -37,12 +37,14 @@ PYTHONPATH=App/backend python3 -m app.db.seed_prototype   # development only
 | `tax/` | Fiscal data and the arithmetic that reads it: `tables.py` (the effective-dated rate tables), `money.py`, `calculator_router.py` (deterministic calculator answers and their templates), `scenario_planner.py` (the declarative planner and its verified-facts block), `schedule_sandbox.py`, `glossary.py` (the curated tax terms for each answer language) |
 | `vectorstore/` | `vector_db.py` (the pgvector leg), Qdrant `index_lifecycle`, `corpus_sync`, `qdrant_backup`, `point_ids` |
 | `db/` | `database.py` (the store and its backend seam), `postgres.py` and `cms.py` (the staff answer overrides, matched on a normalised query); `storage_protocol.py` (the parity check between the two stores) and `seed_prototype.py` (demo rows, never in production) |
-| `tools/` | Registered tools (`ToolRegistry`) |
+| `tools/` | Registered tools (`ToolRegistry`); each declares its permissions on its `ToolSchema` |
+| `permissions/` | The reviewed record of those declarations (ADR-0071): `tools.yaml` (generated), `skills.yaml` (the ceiling for what a curated procedure may name), `manifest.py` (pure: snapshot, load, dump, diff) and `__main__.py` (`python -m app.permissions --check \| --write`, the one module that reads the skills and the tool registry together). Nothing at runtime reads it |
 | `mcp/` | MCP client + tax-calculator server |
 | `guardrails/` | OWASP LLM01–09 (ADR-0061): `input_checks.py` (`InputGuard`, `scan_*_text`), `fences.py` (spotlight fences), `pii.py` (redaction, streaming DLP), `output_checks.py` (`OutputGuard`, the figure release gate, link provenance), `normalize.py` (shared canonicalisation), `premise.py` (false premises and fact contradictions), `friction.py` (friction against adaptive probing), `pdf.py` (PDF intake guards) |
 | `middleware/` | `logger.py` (root JSON logging: request id, trace ids, scrubbed `attributes` and tracebacks), `rate_limiter.py` (the shared slowapi `limiter` and per-route ceilings), `error_handler.py` (the 401 challenge on every HTTP error) |
 | `observability/` | `analytics.py` (the one metrics facade: prometheus_client, all workers; `record_chat_turn`), `tracing.py` (OTel setup; `llm_call`, `trace_tool_call`, GenAI spans and turn token usage), `client_telemetry.py` (Web Vitals and client errors from the browser), `security_events.py` (OWASP Logging Vocabulary events) (ADR-0060) |
-| `memory/` | Working, episodic, semantic and procedural memory and the resolution ledger; `case_facts.py` (facts the taxpayer stated in this conversation) and `language_state.py` (the conversation's answer language) (ADR-0060); `topics.py` (the task a conversation is about); `skill_catalog.py` (the curated procedures, read from the Agent Skills folders in `skills/`, ADR-0069) |
+| `memory/` | Working, episodic, semantic and procedural memory and the resolution ledger; `case_facts.py` (facts the taxpayer stated in this conversation) and `language_state.py` (the conversation's answer language) (ADR-0060); `topics.py` (the task a conversation is about); `procedural.py` builds its curated exemplars from `skills/` |
+| `skills/` | The curated procedures (ADR-0069, ADR-0071): one Agent Skills folder per procedure under a group folder that is its domain (`<group>/<name>/SKILL.md` and `evals/trigger-queries.json`), `_template/`, and `catalog.py` (the validator and loader). Imports nothing else from `app` |
 | `audit/` | Hash-chained ledger, `turns.append_turn` (one row per answer while `audit_ledger` is on; a failed append is counted and logged, never retried), RFC 3161 seals (`tsa.py`) |
 | `mt.py` | Shared translation cache + the figure-fidelity guard |
 | `linear_text.py` | `strip_spans`, `strip_blocks`, `email_spans`, `sub_emails`: one-pass scans that replace a regex exactly (ADR-0057) |
@@ -54,10 +56,17 @@ PYTHONPATH=App/backend python3 -m app.db.seed_prototype   # development only
   can match the same text, and no run then a literal on an unanchored search. CodeQL fails the
   PR otherwise, and a lookbehind, a lookahead or a `pos` argument does not satisfy it; use
   `linear_text` or a scan, and keep the old regex as the test oracle (ADR-0057).
-- A curated procedure is a folder under `memory/skills/` holding `SKILL.md` and
-  `evals/trigger-queries.json`. It holds no digit outside a listed term or its own tool name and no link, and its trigger stays in
-  `procedural._CURATED_TRIGGERS` (ADR-0069). Start from `memory/skills/_template/`
-  (App/docs/runbooks/add-a-procedure-skill.md).
+- A curated procedure is a folder under `skills/<group>/` holding `SKILL.md` and
+  `evals/trigger-queries.json`; the group folder is its domain. It holds no digit outside a
+  listed term or its own tool name and no link, and its trigger stays in
+  `procedural._CURATED_TRIGGERS` (ADR-0069, ADR-0071). Start from `skills/_template/`
+  (App/docs/runbooks/add-a-procedure-skill.md). A procedure names only a tool recorded at or
+  under the ceiling in `permissions/skills.yaml`, or a guided workflow.
+- A change to a tool's `risk`, roles, scopes, confirmation or read-only flag lands with its line in
+  `permissions/tools.yaml` (`PYTHONPATH=. python -m app.permissions --write` from `App/backend`, then
+  review the diff). CI fails otherwise (`App/tests/agents/test_agent_assets_in_sync.py`, ADR-0071).
+  `skills/` imports only itself from `app`, `permissions/manifest.py` imports nothing from `app`, and
+  `tools/` imports neither `skills` nor `permissions`.
 - Retrieval flags `hyde`, `graph_fusion`, `tool_rag` stay default off.
 - Beside a readable document a fast path may answer but may not ask. Each chat route works out `has_readable_document(attachments)` once and passes it to `_maybe_handle_fast_paths(beside_document=...)`. The declines, the exact calculator answer and the rate table still run. The paths that ask for a missing detail do not, because the detail may be in the document. A document with no extracted text counts as none, so the taxpayer is still asked. Do not make a path's answer depend on words in the message that seem to point at the document: that was tried and measured to cost self-contained questions their instant answer (ADR-0068 part 2).
 - Behaviour the HF Space needs goes in this package behind a setting, with tests, never into `HF_CPU_PATCH_B64` in `App/deploy/hf-space/Dockerfile`: no test or review reads that script, and it left two retrieval defects in production (ADR-0068).
