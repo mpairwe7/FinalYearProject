@@ -30,6 +30,18 @@ FIELDS = (
     "scope_exempt_roles",
 )
 RISK_ORDER = ("low", "medium", "high", "critical")
+#: What a tool declares when it says nothing: the ``ToolSchema`` defaults. Fixed here, so
+#: one tool's change never rewrites the defaults block and every entry under it.
+DEFAULTS: dict[str, Any] = {
+    "risk": "low",
+    "read_only": True,
+    "destructive": False,
+    "open_world": False,
+    "requires_confirmation": False,
+    "required_scopes": [],
+    "allowed_roles": [],
+    "scope_exempt_roles": [],
+}
 
 HEADER = """\
 # What each tool served outside production declares about its permissions (OWASP
@@ -73,13 +85,10 @@ def _text(value: Any) -> str:
 
 
 def dump(manifest: Manifest) -> str:
-    """Deterministic YAML: :data:`HEADER`, the value most tools share per field, then each tool."""
-    entries = [manifest[name] for name in sorted(manifest)]
-    defaults = {
-        field: max((e[field] for e in entries), key=[e[field] for e in entries].count) for field in FIELDS
-    }
+    """Deterministic YAML: :data:`HEADER`, :data:`DEFAULTS`, then each tool with what differs."""
+    defaults = DEFAULTS
     lines = [HEADER.rstrip("\n"), "defaults:"]
-    lines += [f"  {field}: {_text(value)}" for field, value in defaults.items()]
+    lines += [f"  {field}: {_text(defaults[field])}" for field in FIELDS]
     lines.append("tools:")
     for name in sorted(manifest):
         entry = manifest[name]

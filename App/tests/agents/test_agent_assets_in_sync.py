@@ -158,3 +158,10 @@ def test_only_the_permissions_cli_reads_the_skills_and_the_tool_registry_togethe
         if reads_skills and reads_registry:
             both.add(str(path.relative_to(APP)))
     assert both == {"permissions/__main__.py"}
+
+
+def test_the_records_defaults_are_what_a_tool_declares_when_it_says_nothing() -> None:
+    from app.tools import ToolSchema
+
+    schema = ToolSchema(name="tool", description="says nothing about its permissions")
+    assert manifest.snapshot([schema])["tool"] == {"namespace": schema.namespace, **manifest.DEFAULTS}
