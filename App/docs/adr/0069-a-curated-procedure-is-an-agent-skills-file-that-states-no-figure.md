@@ -44,7 +44,7 @@ Option 3.
   - **No `allowed-tools`.** The standard defines that field as tools "pre-approved to run". Here a tool's risk tier decides what runs (ADR-0022), and a skill never approves a tool.
 - **The trigger stays in code.** `procedural._CURATED_TRIGGERS` still decides which question gets which procedure, and this change does not edit it. A trigger is a regex over chat text. CodeQL checks a regex only in source (ADR-0057), so a regex in a data file would leave that check.
 - **Every skill carries its trigger queries.** `evals/trigger-queries.json` lists questions that must get the procedure and near misses that must not, in the shape the standard's guide uses. The gate runs them on every change.
-- **The nine steps are reworded.** Each now points at the tool result or the passages. For example, "Explain that one annual threshold applies across all pooled buildings, with the threshold and the rental tax the tool returns".
+- **Ten steps change.** Nine are reworded to remove a figure, and each now points at the tool result or the passages. The tenth, in the pooled rental procedure, names the tool that exists. For example, "Explain that one annual threshold applies across all pooled buildings, with the threshold and the rental tax the tool returns".
 - **Every skill names a tool that exists.** The objection procedure names `objection_requirements`. The pooled rental procedure names `calculate_rental_tax` and runs it on the pooled gross rent, as the scenario planner already does. The PAYE example passes `monthly_gross`. The gate asks the MCP client for each name, accepts a guided workflow in `workflows/flows/` as well, and calls each tool with its example arguments.
 - **The stubs are removed.** The listing shows the twelve procedures. `calc_withholding` and `lookup_rate` had no procedure behind them and are not replaced.
 
@@ -61,10 +61,10 @@ This change deliberately does not do four things.
 
 - A person who knows the procedure can read and correct it without reading Python. Adding one still needs a trigger in code, which a reviewer sees.
 - For the seven reworded procedures the model no longer reads a figure in its outline, and for two of them the outline now names a tool the model can call. The figure reaches the answer from the tool result, the verified facts or a passage, where the figure lock can check it. On a turn where none of those carries the figure, the answer does not state it.
-- The memory tool's listing changes: twelve procedures replace four stubs. An exemplar no longer carries the typed strings `statutory_deadline` and "18% VAT" in its demonstration turn.
+- The memory tool's `procedural` recall changes with the files: the plan of seven procedures, the tool of two, and the demonstration turn, which no longer carries the typed strings `statutory_deadline` and "18% VAT". Its listing shows twelve procedures in place of four stubs, so a search for "rate" or "take-home" that matched a stub now matches nothing. The example question and its tool arguments still hold amounts, as before: they are a taxpayer's own words, and the rule exempts them.
 - The files follow the standard, so another runtime that reads Agent Skills can read them. The triggers do not travel with them.
-- The no-number rule is blunt. A step cannot say "three working days" even when that is procedure. The author writes the step so that the figure comes from a source.
-- A bad skill file costs one procedure, not the memory service: the loader logs it and leaves it out. CI is where a bad file fails.
+- The no-number rule reads numerals, not words. It refuses "45-day" and lets "forty-five days" through, so a figure spelled out is the reviewer's to catch. A word list was not added: it would refuse ordinary prose such as "one annual threshold" and still miss the next phrasing. The rule is a reviewer's aid. The controls on a figure in an answer are the figure lock and the money check.
+- A bad skill file costs one procedure, not the memory service: the loader logs it and leaves it out, whatever the parser raises. CI is where a bad file fails.
 
 ## Confirmation
 

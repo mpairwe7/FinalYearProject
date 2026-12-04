@@ -221,22 +221,18 @@ def verify_money(query: str, answer: str, call_tool: Any) -> tuple[bool | None, 
         if _relative_match(value, stated):
             return True, {"tool": plan.tool, "matched_field": key, "matched_value": value}
 
-    mismatch = {
+    if any(_relative_match(value, stated) for _, value in fields):
+        # Only the taxpayer's own amount matched. That proves nothing, and it is no
+        # mismatch either: a correct answer may give a figure this result does not
+        # hold, such as the annual amount for a monthly calculation.
+        return None, {"skipped": "answer restates the input and states no figure the calculator returned"}
+
+    return False, {
         "tool": plan.tool,
         "reason": "no stated figure matches the recomputation",
         "expected": dict(derived[:3]),
         "stated": sorted(stated)[:5],
     }
-    if not any(_relative_match(value, stated) for _, value in fields):
-        return False, mismatch
-
-    # Only the taxpayer's own amount matched, which proves nothing about the answer.
-    explained = set(supplied)
-    _collect_tool_numbers(result, explained, set(), set())
-    # Read amounts as the figure lock does, so a fiscal year is not an amount.
-    if all(_relative_match(amount, explained) for amount in _extract_locked_numbers(answer)[0]):
-        return None, {"skipped": "answer states no calculated figure large enough to verify"}
-    return False, mismatch
 
 
 def verify_rate_currency(answer: str, effective_year: str) -> bool | None:

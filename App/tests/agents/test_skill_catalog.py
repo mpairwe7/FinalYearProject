@@ -189,11 +189,19 @@ def _refusal(folder: Path) -> str:
         ("1. Extract the amount", "1. State VAT18% on the sale", "'VAT18%'"),
         ("1. Extract the amount", "1. Charge UGX500000", "'UGX500000'"),
         ("# Sample", "# Sample for FY2026", "'FY2026'"),
+        ("1. Extract the amount", "1. Use form DT3008", "'DT3008'"),
+        ("1. Extract the amount", "1. Charge ½ of the levy", "'½'"),
+        ("1. Extract the amount", "1. Apply schedule Ⅻ", "'Ⅻ'"),
         ('{"amount": 500000}', '{"amount": }', "not valid JSON"),
         ("name: sample-skill\n", "name: sample-skill\nallowed-tools: calculate_vat\n", "never approves a tool"),
         ("Present the VAT.", "Present the VAT. See https://www.ura.go.ug for more.", "links nowhere"),
         ("Present the VAT.", "Present the VAT, as [the guide](guide.md) shows.", "links nowhere"),
         ("Present the VAT.", 'Present the VAT, as <a href="guide.html">the guide</a> shows.', "links nowhere"),
+        ("Present the VAT.", "Present the VAT. See HTTPS://example.org/guide.", "links nowhere"),
+        ("Present the VAT.", "Present the VAT. See www.example.org.", "links nowhere"),
+        ("Present the VAT.", "Present the VAT. Write to mailto:help@example.org.", "links nowhere"),
+        ("description: Works out", 'description: "See https\\x3a//example.org." #', "links nowhere"),
+        ("  ura-domain: domestic_tax\n", "  ura-domain: domestic_tax\n  allowed-tools: calculate_vat\n", "never approves a tool"),
     ],
 )
 def test_a_skill_that_breaks_a_rule_is_refused(tmp_path: Path, old: str, new: str, rule: str) -> None:
@@ -211,6 +219,15 @@ def test_a_number_in_the_name_is_refused(tmp_path: Path) -> None:
     with pytest.raises(SkillError) as err:
         parse_skill(folder)
     assert "the name states 'vat-18-rate'" in err.value.reason
+
+
+def test_a_file_the_parser_cannot_survive_costs_one_procedure_not_the_service(tmp_path: Path) -> None:
+    """The catalog loads at import. A deeply nested file raised RecursionError there."""
+    folder = _filled_template(tmp_path, **{'{"amount": 500000}': "[" * 100_000 + "]" * 100_000})
+    shutil.copytree(SKILLS_DIR / "calculate-vat", tmp_path / "calculate-vat")
+    kept, refused = load_catalog(tmp_path)
+    assert [s.name for s in kept] == ["calculate-vat"]
+    assert len(refused) == 1 and refused[0].startswith(f"{folder.name}: ")
 
 
 def test_a_scripts_folder_is_refused(tmp_path: Path) -> None:

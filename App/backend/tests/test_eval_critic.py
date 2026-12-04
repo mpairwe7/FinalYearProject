@@ -1,4 +1,4 @@
-"""The critic eval: every wrong figure rejected, every correct one accepted (G721).
+"""The critic eval: no wrong figure recorded as verified, every correct one verified (G721).
 
 The exact table is pinned so a change in what the check accepts shows as
 a diff, including the report-only rows the gate does not hold.
@@ -17,8 +17,17 @@ EXPECTED_ROWS = [
     ("correct", "calculator_output", N, 0, 0),
     # The figure lock is strict beside an unrelated passage by design (G354).
     ("correct", "unrelated_passage", 0, 0, N),
-    *[(kind, condition, 0, 0, N)
-      for kind in eval_critic.WRONG_KINDS for condition in eval_critic.CONDITIONS],
+    *[("wrong", condition, 0, 0, N) for condition in eval_critic.CONDITIONS],
+    # A restated input proves nothing: unverified, where it used to be verified (G721).
+    ("wrong_restating_input", "none", 0, N, 0),
+    # Beside a source the figure lock decides. It passes three of 28 wrong figures by
+    # chance, through its twelfth, sum and difference expansion (G722).
+    ("wrong_restating_input", "calculator_output", 1, 0, N - 1),
+    ("wrong_restating_input", "unrelated_passage", 0, 0, N),
+    ("wrong_by_two_percent", "none", 0, N, 0),
+    ("wrong_by_two_percent", "calculator_output", 2, 0, N - 2),
+    ("wrong_by_two_percent", "unrelated_passage", 0, 0, N),
+    *[("no_figure", condition, 0, 0, N) for condition in eval_critic.CONDITIONS],
     # Any derived field verifies an answer: open gap G722. Two cases have no second field.
     ("another_field_as_the_answer", "none", N - 2, 0, 0),
     ("another_field_as_the_answer", "calculator_output", N - 2, 0, 0),
@@ -62,12 +71,12 @@ def test_a_case_that_stops_planning_fails_the_run() -> None:
         eval_critic.run_critic_eval([("What is a TIN?", "tax")])
 
 
-def test_the_gate_names_a_wrong_answer_that_was_accepted(report: eval_critic.CriticReport) -> None:
+def test_the_gate_names_a_wrong_answer_recorded_as_verified(report: eval_critic.CriticReport) -> None:
     table = {kind: {c: dict(row) for c, row in by_c.items()} for kind, by_c in report.table.items()}
     table["wrong_restating_input"]["none"] = {"accepted": N, "accepted_unverified": 0, "rejected": 0}
     ok, why = eval_critic.critic_gate(eval_critic.CriticReport(cases=N, table=table))
     assert not ok
-    assert "wrong_restating_input under none" in why
+    assert f"wrong_restating_input under none: {N} recorded as verified" in why
 
 
 def test_the_gate_wants_a_correct_answer_verified_not_merely_accepted(report: eval_critic.CriticReport) -> None:

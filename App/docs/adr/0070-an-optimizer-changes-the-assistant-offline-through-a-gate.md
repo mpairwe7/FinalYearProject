@@ -49,8 +49,8 @@ Each mechanism was weighed against three facts about this assistant. Its generat
 
 ## Decision Outcome
 
-1. **A restated input no longer verifies an answer.** `verify_money` matches only on a figure the calculator derived, not on a figure the taxpayer supplied. The only outcome that changes is the one that was wrong: an answer that matched nothing but the restated input. Such an answer is now rejected if it states a large amount that neither the inputs nor any number in the result explains. Otherwise the check reports it as unverified. An answer that the old check rejected is still rejected. A rejection's `expected` figures, which the revision note quotes, are derived figures only.
-2. **The evaluator is measured in the repository.** `python -m app.agents.eval_critic` builds correct and wrong answers from the calculators' own results and reports what `critic.evaluate` accepts under three source conditions. `critic_gate()` holds two properties: every wrong answer is rejected under every condition, and every correct answer is accepted as verified with no sources and beside the calculator's output. It calls no model.
+1. **A restated input no longer verifies an answer.** `verify_money` verifies an answer only on a figure the calculator derived. A pass that rested on nothing but the taxpayer's restated amount becomes unverified. Nothing else changes, and no answer is newly rejected. A stricter rule was built first: reject such an answer when it states an amount the result does not explain. The independent verifier refuted it. A correct answer can state a figure the result does not hold, such as the annual take-home for a monthly calculation, and the stricter rule sent those answers to a revision and then to an officer. The rule that shipped is the one the evidence supports.
+2. **The evaluator is measured in the repository.** `python -m app.agents.eval_critic` builds correct and wrong answers from the calculators' own results and reports what `critic.evaluate` makes of each under three source conditions. `critic_gate()` holds two properties: on a turn with no sources no wrong answer is recorded as verified, and every correct answer is verified with no sources and beside the calculator's output. It calls no model.
 3. **An optimizer runs offline.** Its output is a diff to a prompt, a skill, a trigger or a rule. The diff passes a deterministic gate and a person merges the pull request. Nothing rewrites, at runtime, text that reaches a prompt. This is NIST AI RMF MANAGE 4.1 in practice: change management is part of the monitoring plan.
 4. **The revision budget stays at one**, and the judge stays deterministic.
 
@@ -66,20 +66,23 @@ The known risks are in the sources: most of the rollout budget goes to validatio
 
 ## Consequences
 
-- On a turn with no sources, a wrong figure beside a restated amount is now rejected, and the one revision is told the calculated figure. Before, the answer was recorded as verified. On a turn with sources nothing changes: the figure lock rejected it before and rejects it now.
-- An answer that only restates the taxpayer's amount is now recorded as unverified, not verified. It is not rejected, because a correct answer whose only calculated figure is small ("VAT on UGX 5,000 is UGX 900") looks the same to the check.
-- Two limits are known and not fixed (G722).
-  - Any derived field verifies an answer. An answer that gives another field of the result as the headline figure passes `verify_money`, because the check does not know which field answers the question. The report prints this row and does not gate on it.
-  - When the figure lock rejects a figure, the revision is told which figure to remove (`_reflect_llm`, `offending_figures`) and is not given the recomputed one. This is read from `rag/pipeline.py`, not measured.
+- On a turn with no sources, a wrong figure beside a restated amount is now recorded as unverified. Before, it was recorded as verified. The taxpayer still receives the answer: the check cannot tell that figure from a correct one the result does not hold. On a turn with sources nothing changes, because the figure lock decides there.
+- The audit record is now true. `numeric_verification` no longer lists as verified an answer that nothing checked.
+- Three limits are known and not fixed (G722).
+  - A wrong figure on a turn with no sources proceeds, unverified, when the answer restates the input. Closing this needs the check to know which field answers the question.
+  - Any derived field verifies an answer. An answer that gives another field of the result as the headline figure passes `verify_money`. The report prints this row and does not gate on it.
+  - The figure lock allows a figure within 0.5% of a twelfth, a sum or a difference of numbers it knows. Three of 28 wrong figures matched one by chance beside the calculator's output.
+- When the figure lock rejects a figure, the revision is told which figure to remove (`_reflect_llm`, `offending_figures`) and is not given the recomputed one. This is read from `rag/pipeline.py`, not measured.
 - The revision's own success is visible in production, not in this gate: `numeric_verification_rejected_total`, `numeric_revision_fixed_total` and `numeric_revision_failed_total`.
 - The assistant gains no dependency. DSPy and GEPA are not installed.
 - Improving a trigger or a skill stays a manual loop: edit, run the gate, open a pull request.
 
 ## Confirmation
 
-- `python -m app.agents.eval_critic` on this change: all four wrong kinds are rejected 14 of 14 under all three source conditions, and the correct answer is accepted 14 of 14 with no sources and beside the calculator's output. The run ends `PASS 14 cases: every wrong answer rejected, every correct answer accepted`.
+- `python -m app.agents.eval_critic` on this change, for the 14 wrong answers that restate the input: with no sources, 0 are recorded as verified and 14 as unverified (before: 14 verified). Beside the calculator's output, 13 are rejected and 1 passes the figure lock by chance, as before. The correct answer is verified 14 of 14 with no sources and beside the calculator's output. The run ends `PASS 14 cases: no wrong answer recorded as verified without sources, every correct answer verified`.
 - `App/backend/tests/test_eval_critic.py` holds the gate and the exact table.
-- `App/backend/tests/test_evaluator.py`, class `RestatedInputTests`: each test failed on the parent and passes on this change. One test holds that an answer the old check rejected is still rejected.
+- `App/backend/tests/test_evaluator.py`, class `RestatedInputTests`: a wrong figure beside the restated input is unverified, a correct one still verifies, a correct answer for another period is not rejected, and an answer the old check rejected is still rejected.
+- An independent differential run compared the parent and this change over 31,650 question and answer pairs across nine calculators. Its first round found the stricter rule rejecting correct answers, which is why that rule was dropped.
 - Two rows are reported and not gated. A correct answer beside one unrelated passage is rejected 14 of 14, because the figure lock is strict there by design (G354). An answer that gives another derived field as the headline is accepted 12 of 12 with no sources and beside the calculator's output (G722).
 - In production, the revision's own success is counted by `numeric_revision_fixed_total` and `numeric_revision_failed_total`.
 

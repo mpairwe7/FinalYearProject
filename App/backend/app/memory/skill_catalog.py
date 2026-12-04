@@ -8,8 +8,8 @@ exemplars from these files. Which question gets which procedure stays in
 (ADR-0057).
 
 A procedure carries procedure, not law (G245). Its steps reach every
-generation prompt, so the text a model reads states no number and links
-nowhere: figures, deadlines, section numbers and form codes come from the
+generation prompt, so its name, description, title, steps and notes state no
+numeral and link nowhere: figures, deadlines, section numbers and form codes come from the
 tool result or the retrieved passages (G720).
 """
 
@@ -38,6 +38,7 @@ _FRONTMATTER_KEYS = frozenset({"name", "description", "metadata", "license", "co
 _NAME_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789-")
 _MAX_LINES = 500
 _SECTION_ORDERS = (["Steps", "Example"], ["Steps", "Example", "Notes"])
+_NO_LINK = "links nowhere: a linked document becomes part of the instructions"
 _NO_NUMBER = (
     "figures, deadlines, section numbers and form codes come from the tool result "
     "or the retrieved passages"
@@ -80,15 +81,15 @@ def first_number(text: str) -> str:
     """
 
     def in_word(ch: str) -> bool:
-        return ch.isalpha() or ch == "_"
+        return (ch.isalpha() and not ch.isnumeric()) or ch == "_"
 
     i, n = 0, len(text)
     while i < n:
-        if not text[i].isdigit():
+        if not text[i].isnumeric():
             i += 1
             continue
         end = i
-        while end < n and text[end].isdigit():
+        while end < n and text[end].isnumeric():
             end += 1
         if not (i and in_word(text[i - 1]) and end < n and in_word(text[end])):
             start = i
@@ -104,8 +105,9 @@ def first_number(text: str) -> str:
 def _links(line: str) -> bool:
     stripped, lowered = line.lstrip(), line.lower()
     return (
-        "http://" in lowered
-        or "https://" in lowered
+        "://" in lowered
+        or "www." in lowered
+        or "mailto:" in lowered
         or "href" in lowered
         or "<a " in lowered
         or "](" in line
@@ -135,7 +137,7 @@ def parse_skill(folder: Path) -> SkillFile:
     if len(lines) >= _MAX_LINES:
         raise refuse(f"SKILL.md must be under {_MAX_LINES} lines")
     if any(_links(line) for line in lines):
-        raise refuse("SKILL.md links nowhere: a linked document becomes part of the instructions")
+        raise refuse(f"SKILL.md {_NO_LINK}")
 
     # -- frontmatter ----------------------------------------------------------
     end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), 0)
@@ -176,6 +178,8 @@ def parse_skill(folder: Path) -> SkillFile:
         isinstance(k, str) and isinstance(v, str) for k, v in metadata.items()
     ):
         raise refuse("metadata maps string keys to string values")
+    if "allowed-tools" in metadata:
+        raise refuse("allowed-tools is refused: a skill never approves a tool; the tool's own risk tier does (ADR-0022)")
 
     exemplar_id = metadata.get("ura-id", "")
     slug, number = exemplar_id[3:-3], exemplar_id[-2:]
@@ -247,6 +251,8 @@ def parse_skill(folder: Path) -> SkillFile:
         stated = first_number(text)
         if stated:
             raise refuse(f"the {where} states {stated!r}: {_NO_NUMBER}")
+        if _links(text):  # the parsed text, where a YAML escape cannot hide a link
+            raise refuse(f"the {where} {_NO_LINK}")
 
     return SkillFile(
         name=name,
@@ -282,6 +288,8 @@ def load_catalog(root: Path = SKILLS_DIR) -> tuple[tuple[SkillFile, ...], tuple[
             skills.append(parse_skill(folder))
         except SkillError as exc:
             refused.append(str(exc))
+        except Exception as exc:  # this runs at import: no file may take the memory service down
+            refused.append(f"{folder.name}: cannot be parsed: {type(exc).__name__}")
     ids = Counter(skill.exemplar_id for skill in skills)
     refused += [f"{s.name}: ura-id {s.exemplar_id} is not unique" for s in skills if ids[s.exemplar_id] > 1]
     for message in refused:

@@ -12,8 +12,8 @@ Statutory citations come from retrieved passages and tool results, which carry
 their own sources (G245).
 
 The curated exemplars are the Agent Skills files under ``skills/``, read by
-:mod:`.skill_catalog`, which refuses a number or a link in any text a model
-reads (ADR-0069). Seven of the twelve procedures typed a figure into the
+:mod:`.skill_catalog`, which refuses a numeral or a link in a skill's name,
+description, title, steps and notes (ADR-0069). Seven of the twelve procedures typed a figure into the
 outline before they moved there (G720).
 
 Only curated exemplars, matched by their reviewed triggers
