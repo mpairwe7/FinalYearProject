@@ -306,6 +306,86 @@ class EvaluateTests(unittest.TestCase):
         self.assertEqual(verdict.revision_note, "")
 
 
+class RestatedInputTests(unittest.TestCase):
+    """A calculator result echoes the taxpayer's own amount (G721).
+
+    Matching that echo verified any answer that restated the input,
+    whatever figure followed it.
+    """
+
+    QUERY = "How much VAT on UGX 500,000?"
+    RESULT = {"ok": True, "direction": "add", "net": 500000.0, "rate": 0.18,
+              "vat": 90000.0, "gross": 590000.0}
+
+    def test_a_wrong_figure_beside_the_restated_input_is_rejected(self) -> None:
+        verdict, detail = verify_money(
+            self.QUERY, "On UGX 500,000 the VAT is UGX 117,000. [1]", _Recorder(self.RESULT)
+        )
+        self.assertFalse(verdict)
+        self.assertEqual(detail["reason"], "no stated figure matches the recomputation")
+        self.assertEqual(detail["expected"], {"gross": 590000.0, "vat": 90000.0})
+
+    def test_the_revision_note_names_the_calculated_figure_not_the_input(self) -> None:
+        verdict = evaluate(
+            self.QUERY, "On UGX 500,000 the VAT is UGX 117,000. [1]", call_tool=_Recorder(self.RESULT)
+        )
+        self.assertIn("numerically_consistent", verdict.failures())
+        self.assertIn("vat=90,000", verdict.revision_note)
+        self.assertNotIn("500,000", verdict.revision_note)
+
+    def test_a_non_answer_is_told_the_calculated_figure_not_the_input(self) -> None:
+        verdict, detail = verify_money(
+            self.QUERY, "VAT applies at the standard rate. [1]", _Recorder(self.RESULT)
+        )
+        self.assertFalse(verdict)
+        self.assertEqual(detail["expected"], {"gross": 590000.0, "vat": 90000.0})
+
+    def test_an_answer_that_only_restates_the_input_is_unverified(self) -> None:
+        verdict, detail = verify_money(
+            self.QUERY, "On UGX 500,000, VAT applies at the standard rate. [1]", _Recorder(self.RESULT)
+        )
+        self.assertIsNone(verdict)
+        self.assertIn("no calculated figure", detail["skipped"])
+
+    def test_a_correct_figure_under_the_minimum_is_unverified_not_rejected(self) -> None:
+        tool = _Recorder({"ok": True, "net": 5000.0, "vat": 900.0, "gross": 5900.0})
+        for answer in (
+            "VAT on UGX 5,000 is UGX 900. [1]",
+            "For FY2026-27, VAT on UGX 5,000 is UGX 900. [1]",
+        ):
+            verdict, detail = verify_money("How much VAT on UGX 5,000?", answer, tool)
+            self.assertIsNone(verdict, (answer, detail))
+
+    def test_a_figure_from_inside_the_result_is_unverified_not_rejected(self) -> None:
+        tool = _Recorder({"ok": True, "net": 500000.0, "vat": 90000.0, "gross": 590000.0,
+                          "lines": [{"label": "levy", "amount": 4500.0}]})
+        verdict, _detail = verify_money(self.QUERY, "On UGX 500,000 the levy is UGX 4,500. [1]", tool)
+        self.assertIsNone(verdict)
+
+    def test_a_result_that_only_echoes_the_input_verifies_nothing(self) -> None:
+        tool = _Recorder({"ok": True, "monthly_gross": 300000.0, "chargeable_monthly": 300000.0,
+                          "paye": 0.0, "net_take_home": 300000.0})
+        verdict, detail = verify_money(
+            "Calculate PAYE for 300,000", "On UGX 300,000 no PAYE is due. [1]", tool
+        )
+        self.assertIsNone(verdict)
+        self.assertIn("no calculated figure", detail["skipped"])
+
+        verdict, detail = verify_money(
+            "Calculate PAYE for 300,000", "On UGX 300,000 the PAYE is UGX 45,000. [1]", tool
+        )
+        self.assertFalse(verdict)
+        self.assertEqual(detail["expected"], {})
+
+    def test_an_answer_the_old_check_rejected_is_still_rejected(self) -> None:
+        """Only an answer that matched the restated input changes outcome."""
+        tool = _Recorder({"ok": True, "net": 500000.0, "vat": 90000.0, "gross": 590000.0,
+                          "lines": [{"label": "levy", "amount": 4500.0}]})
+        verdict, detail = verify_money(self.QUERY, "The levy is UGX 4,500. [1]", tool)
+        self.assertFalse(verdict)
+        self.assertEqual(detail["reason"], "no stated figure matches the recomputation")
+
+
 if __name__ == "__main__":
     unittest.main()
 

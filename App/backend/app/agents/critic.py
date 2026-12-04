@@ -179,6 +179,10 @@ def verify_money(query: str, answer: str, call_tool: Any) -> tuple[bool | None, 
     is *unverified*, not *passed*, and the caller must keep the two
     apart.
 
+    Only a figure the calculator derived can verify an answer. A result
+    echoes the taxpayer's own amount (``net``, ``monthly_gross``), and an
+    answer that restated it used to verify whatever figure followed (G721).
+
     *call_tool* is injected rather than imported so this is testable
     without an MCP client, and so the caller controls the security
     context the recomputation runs under.
@@ -198,27 +202,40 @@ def verify_money(query: str, answer: str, call_tool: Any) -> tuple[bool | None, 
     if not isinstance(result, dict) or result.get("ok") is False:
         return None, {"skipped": "calculator returned no result"}
 
-    expected = _numeric_fields(result)
-    if not expected:
+    fields = _numeric_fields(result)
+    if not fields:
         return None, {"skipped": "no verifiable figure in the result"}
+    supplied = {float(v) for v in plan.params.values()
+                if isinstance(v, (int, float)) and not isinstance(v, bool)}
+    derived = [(key, value) for key, value in fields if value not in supplied]
 
     stated = canonical_amounts(_CITATION_MARKER_RE.sub(" ", answer))
     if not stated:
         # The answer to a calculation question printed no figure at all.
         # Not a mismatch — a non-answer — and the caller should see it.
         return False, {"tool": plan.tool, "reason": "answer states no figure",
-                       "expected": dict(expected[:3])}
+                       "expected": dict(derived[:3])}
 
-    for key, value in expected:
+    for key, value in derived:
         if _relative_match(value, stated):
             return True, {"tool": plan.tool, "matched_field": key, "matched_value": value}
 
-    return False, {
+    mismatch = {
         "tool": plan.tool,
         "reason": "no stated figure matches the recomputation",
-        "expected": dict(expected[:3]),
+        "expected": dict(derived[:3]),
         "stated": sorted(stated)[:5],
     }
+    if not any(_relative_match(value, stated) for _, value in fields):
+        return False, mismatch
+
+    # Only the taxpayer's own amount matched, which proves nothing about the answer.
+    explained = set(supplied)
+    _collect_tool_numbers(result, explained, set(), set())
+    # Read amounts as the figure lock does, so a fiscal year is not an amount.
+    if all(_relative_match(amount, explained) for amount in _extract_locked_numbers(answer)[0]):
+        return None, {"skipped": "answer states no calculated figure large enough to verify"}
+    return False, mismatch
 
 
 def verify_rate_currency(answer: str, effective_year: str) -> bool | None:
