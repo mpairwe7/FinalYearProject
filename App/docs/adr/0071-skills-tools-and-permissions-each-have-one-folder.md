@@ -41,7 +41,7 @@ Option 4.
   - `skills.yaml` holds the ceiling for a skill: it may name a guided workflow, or a tool that is low risk and read-only.
   - The declaration on the tool is still what runs. The record is what a reviewer reads. Nothing at runtime reads `permissions/`: the command and the gate do.
   - The record lists the 79 tools served outside production. Production registers 56 of them, because the simulator connectors load only outside it, so the command refuses to run with `APP_ENV=production`.
-- **One gate keeps them in step.** `App/tests/agents/test_agent_assets_in_sync.py` fails when the record and the live registry differ in either direction, when a skill names a tool above the ceiling, or when one of the three folders imports another. `python -m app.permissions --check` runs the same comparison from a shell.
+- **One gate keeps them in step.** `App/tests/agents/test_agent_assets_in_sync.py` fails when the record and the live registry differ in either direction, when a skill names a tool above the ceiling, or when `skills/` or `tools/` imports another of the three folders. Only the permissions command reads the skills and the tools together. `python -m app.permissions --check` runs the same comparison from a shell.
 
 Option 1 is what ADR-0064 removed: folders that held a README and no code. Option 2 moves 79 tools and every import of them for a tidier tree and no change in behaviour. ADR-0067 moved modules in phases with a codemod because such moves break things. Option 3 takes the permission off the tool, which is where OWASP ASI02 says to attach it and where `authorize_tool_call` reads it. It would also let a tool exist with no permission until someone edits a second file.
 
@@ -59,7 +59,7 @@ Option 1 is what ADR-0064 removed: folders that held a README and no code. Optio
 - `App/tests/agents/test_agent_assets_in_sync.py` is the gate:
   - the record equals the served tools as they declare themselves, in both directions, checked in a fresh process
   - the file is in its canonical form, and its defaults are what a tool declares when it says nothing
-  - the record holds every permission field the runtime reads, `idempotent` among them, and the ceiling file is read strictly: a quoted value or an unknown key fails
+  - the record holds every permission field the runtime reads, `idempotent` among them, and the ceiling file is read strictly: a quoted `true` or `false`, or an unknown key, fails
   - every tool a skill names is a guided workflow or recorded at or under the ceiling
   - no module under `skills/` imports the rest of the application, `permissions/manifest.py` imports nothing from it, and no module under `tools/` imports `skills` or `permissions`
 - The gate bites. With `payment_generate_prn` recorded at low risk, the check exits 1 and prints `payment_generate_prn: risk low -> medium`. A fake skill that names that tool is reported under the real ceiling. A planted import in each folder fails its test.

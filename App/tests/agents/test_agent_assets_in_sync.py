@@ -173,13 +173,13 @@ def test_the_records_defaults_are_what_a_tool_declares_when_it_says_nothing() ->
     assert manifest.snapshot([schema])["tool"] == {"namespace": schema.namespace, **manifest.DEFAULTS}
 
 
-def test_an_import_by_name_is_seen(tmp_path: Path) -> None:
-    module = APP / "skills" / "_probe_import_by_name.py"
+def test_an_import_by_name_is_seen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The probe lives outside the package, so an interrupted run leaves nothing in app/skills.
+    monkeypatch.setattr(sys.modules[__name__], "APP", tmp_path)
+    module = tmp_path / "skills" / "probe.py"
+    module.parent.mkdir()
     module.write_text('import importlib\nimportlib.import_module("app.tools")\n', encoding="utf-8")
-    try:
-        assert "app.tools" in _imports(module)
-    finally:
-        module.unlink()
+    assert "app.tools" in _imports(module)
 
 
 def test_the_ceiling_is_read_strictly() -> None:

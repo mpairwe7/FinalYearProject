@@ -14,8 +14,9 @@
 Do not add hosted-LLM calls here.
 
 **Coverage lives here, not next door.** CI runs `pytest App/tests/ --cov=ml
---cov=App/backend --cov-fail-under=35`: it *measures* `App/backend` but only
-*runs* this tree. Backend code exercised solely from `App/backend/tests/` is
-covered on paper and unprotected in CI, and enough of it drops the gate. New
+--cov=App/backend --cov-fail-under=35`: it *measures* `App/backend` from this tree
+alone. CI also runs `App/backend/tests/` in its own step, but that run does not count
+towards the gate, so backend code exercised solely from there is uncovered as far as
+the gate knows, and enough of it drops the gate. New
 backend behaviour wants a case in one of the two integration files above as
 well as its unit tests.

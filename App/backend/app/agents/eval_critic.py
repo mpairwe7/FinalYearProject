@@ -140,7 +140,10 @@ def run_critic_eval(cases: list[tuple[str, str]] | None = None) -> CriticReport:
 
 
 def critic_gate(report: CriticReport | None = None) -> tuple[bool, str]:
-    """No wrong answer is recorded as verified on a turn with no sources, and every correct answer is.
+    """No answer of the gated wrong kinds is recorded as verified with no sources, and every correct one is.
+
+    The gated kinds are :data:`WRONG_KINDS`. :data:`REPORT_ONLY_KINDS` is not gated:
+    the check accepts another field of the result as the headline figure (G722).
 
     With no sources the money check stands alone, so that row is its own
     measure. Beside a source the figure lock also speaks, and its rows are
@@ -160,7 +163,7 @@ def critic_gate(report: CriticReport | None = None) -> tuple[bool, str]:
     if failures:
         return False, "; ".join(failures)
     return True, (
-        f"{report.cases} cases: no wrong answer recorded as verified without sources, "
+        f"{report.cases} cases: no gated wrong answer recorded as verified without sources, "
         "every correct answer verified"
     )
 
