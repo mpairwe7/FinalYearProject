@@ -1,0 +1,26 @@
+[
+  {
+    "query": "How do I file my monthly VAT return on the portal and what is the deadline?",
+    "should_trigger": true
+  },
+  {
+    "query": "When are VAT returns and payments due?",
+    "should_trigger": true
+  },
+  {
+    "query": "Where do I file a VAT return?",
+    "should_trigger": true
+  },
+  {
+    "query": "What is the standard VAT rate?",
+    "should_trigger": false
+  },
+  {
+    "query": "Is VAT charged on exported goods?",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I cancel my VAT registration?",
+    "should_trigger": false
+  }
+]

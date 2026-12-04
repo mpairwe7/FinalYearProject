@@ -306,6 +306,103 @@ class EvaluateTests(unittest.TestCase):
         self.assertEqual(verdict.revision_note, "")
 
 
+class RestatedInputTests(unittest.TestCase):
+    """A calculator result echoes the taxpayer's own amount (G721).
+
+    Matching that echo verified any answer that restated the input,
+    whatever figure followed it. An echo now proves nothing either way.
+    """
+
+    QUERY = "How much VAT on UGX 500,000?"
+    RESULT = {"ok": True, "direction": "add", "net": 500000.0, "rate": 0.18,
+              "vat": 90000.0, "gross": 590000.0}
+    WRONG = "On UGX 500,000 the VAT is UGX 117,000. [1]"
+
+    def test_a_wrong_figure_beside_the_restated_input_is_not_verified(self) -> None:
+        verdict, detail = verify_money(self.QUERY, self.WRONG, _Recorder(self.RESULT))
+        self.assertIsNone(verdict)
+        self.assertIn("restates the input", detail["skipped"])
+
+    def test_the_turn_records_it_as_unverified(self) -> None:
+        verdict = evaluate(self.QUERY, self.WRONG, call_tool=_Recorder(self.RESULT))
+        self.assertTrue(verdict.accepted)
+        self.assertIn("numerically_consistent", verdict.unverified)
+
+    def test_a_correct_figure_beside_the_restated_input_still_verifies(self) -> None:
+        verdict, detail = verify_money(
+            self.QUERY, "On UGX 500,000 the VAT is UGX 90,000. [1]", _Recorder(self.RESULT)
+        )
+        self.assertTrue(verdict)
+        self.assertEqual(detail["matched_field"], "vat")
+
+    def test_a_correct_answer_for_another_period_is_not_rejected(self) -> None:
+        """An annual figure for a monthly calculation is not in the result, and is not wrong."""
+        tool = _Recorder({"ok": True, "monthly_gross": 3000000.0, "paye": 938250.0,
+                          "net_take_home": 2061750.0})
+        verdict, _detail = verify_money(
+            "Calculate PAYE for 3,000,000",
+            "On UGX 3,000,000 a month, you take home UGX 24,741,000 a year. [1]",
+            tool,
+        )
+        self.assertIsNone(verdict)
+
+    def test_a_figure_the_calculation_did_not_ask_for_is_not_rejected(self) -> None:
+        tool = _Recorder({"ok": True, "monthly_gross": 300000.0, "chargeable_monthly": 300000.0,
+                          "paye": 0.0, "net_take_home": 300000.0})
+        verdict, _detail = verify_money(
+            "Calculate PAYE for 300,000",
+            "On UGX 300,000 a month no PAYE is due. Your NSSF contribution is UGX 15,000 a month. [1]",
+            tool,
+        )
+        self.assertIsNone(verdict)
+
+    def test_a_non_answer_is_rejected_exactly_as_before(self) -> None:
+        verdict, detail = verify_money(
+            self.QUERY, "VAT applies at the standard rate. [1]", _Recorder(self.RESULT)
+        )
+        self.assertFalse(verdict)
+        self.assertEqual(detail, {
+            "tool": "calculate_vat", "reason": "answer states no figure",
+            "expected": {"gross": 590000.0, "net": 500000.0, "vat": 90000.0},
+        })
+
+    def test_an_answer_that_only_restates_the_input_is_unverified(self) -> None:
+        verdict, detail = verify_money(
+            self.QUERY, "On UGX 500,000, VAT applies at the standard rate. [1]", _Recorder(self.RESULT)
+        )
+        self.assertIsNone(verdict)
+        self.assertIn("restates the input", detail["skipped"])
+
+    def test_a_rounded_echo_of_the_input_is_still_the_input(self) -> None:
+        """A calculator rounds its echo to the cent: 500,000.125 comes back as 500,000.13."""
+        tool = _Recorder({"ok": True, "net": 500000.13, "vat": 90000.02, "gross": 590000.15})
+        verdict, _detail = verify_money(
+            "How much VAT on UGX 500,000.125?", "On UGX 500,000.125 the VAT is UGX 117,000. [1]", tool
+        )
+        self.assertIsNone(verdict)
+
+    def test_the_restated_input_is_not_evidence_for_a_figure_close_to_it(self) -> None:
+        """Take-home on a salary just over the threshold is within the tolerance of the salary."""
+        tool = _Recorder({"ok": True, "monthly_gross": 340000.0, "paye": 1000.0, "net_take_home": 339000.0})
+        query = "Calculate PAYE for 340,000"
+        wrong, _detail = verify_money(query, "On UGX 340,000 the PAYE is UGX 45,000. [1]", tool)
+        self.assertIsNone(wrong)
+        right, detail = verify_money(query, "On UGX 340,000 you take home UGX 339,000. [1]", tool)
+        self.assertTrue(right)
+        self.assertEqual(detail["matched_field"], "net_take_home")
+
+    def test_an_answer_the_old_check_rejected_is_rejected_exactly_as_before(self) -> None:
+        """Only a pass that rested on the restated input changes. A rejection keeps its detail,
+        so the revision is told what it was told before."""
+        verdict, detail = verify_money(self.QUERY, "The VAT is UGX 117,000. [1]", _Recorder(self.RESULT))
+        self.assertFalse(verdict)
+        self.assertEqual(detail, {
+            "tool": "calculate_vat", "reason": "no stated figure matches the recomputation",
+            "expected": {"gross": 590000.0, "net": 500000.0, "vat": 90000.0},
+            "stated": [117000.0],
+        })
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -179,6 +179,10 @@ def verify_money(query: str, answer: str, call_tool: Any) -> tuple[bool | None, 
     is *unverified*, not *passed*, and the caller must keep the two
     apart.
 
+    Only a figure the calculator derived can verify an answer. A result
+    echoes the taxpayer's own amount (``net``, ``monthly_gross``), and an
+    answer that restated it used to verify whatever figure followed (G721).
+
     *call_tool* is injected rather than imported so this is testable
     without an MCP client, and so the caller controls the security
     context the recomputation runs under.
@@ -198,25 +202,38 @@ def verify_money(query: str, answer: str, call_tool: Any) -> tuple[bool | None, 
     if not isinstance(result, dict) or result.get("ok") is False:
         return None, {"skipped": "calculator returned no result"}
 
-    expected = _numeric_fields(result)
-    if not expected:
+    fields = _numeric_fields(result)
+    if not fields:
         return None, {"skipped": "no verifiable figure in the result"}
+    supplied = {float(v) for v in plan.params.values()
+                if isinstance(v, (int, float)) and not isinstance(v, bool)}
+    # A calculator rounds to the cent, so its echo of the input may differ by a fraction of a shilling.
+    derived = [(key, value) for key, value in fields if not any(abs(value - given) <= 0.01 for given in supplied)]
 
     stated = canonical_amounts(_CITATION_MARKER_RE.sub(" ", answer))
     if not stated:
         # The answer to a calculation question printed no figure at all.
         # Not a mismatch — a non-answer — and the caller should see it.
         return False, {"tool": plan.tool, "reason": "answer states no figure",
-                       "expected": dict(expected[:3])}
+                       "expected": dict(fields[:3])}
 
-    for key, value in expected:
-        if _relative_match(value, stated):
+    # The taxpayer's own amount is not evidence, even when a calculated figure lies within
+    # the tolerance of it: take-home on a salary just over the threshold is one.
+    evidence = {amount for amount in stated if not any(abs(amount - given) <= 0.01 for given in supplied)}
+    for key, value in derived:
+        if _relative_match(value, evidence):
             return True, {"tool": plan.tool, "matched_field": key, "matched_value": value}
+
+    if any(_relative_match(value, stated) for _, value in fields):
+        # Only the taxpayer's own amount matched. That proves nothing, and it is no
+        # mismatch either: a correct answer may give a figure this result does not
+        # hold, such as the annual amount for a monthly calculation.
+        return None, {"skipped": "answer restates the input and states no figure the calculator returned"}
 
     return False, {
         "tool": plan.tool,
         "reason": "no stated figure matches the recomputation",
-        "expected": dict(expected[:3]),
+        "expected": dict(fields[:3]),
         "stated": sorted(stated)[:5],
     }
 

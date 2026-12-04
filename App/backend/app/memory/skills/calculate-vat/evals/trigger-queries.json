@@ -1,0 +1,26 @@
+[
+  {
+    "query": "What is the VAT on 50,000,000 UGX?",
+    "should_trigger": true
+  },
+  {
+    "query": "What is the VAT on UGX 2,000,000?",
+    "should_trigger": true
+  },
+  {
+    "query": "How much VAT is included in a VAT-inclusive price of UGX 1,180,000?",
+    "should_trigger": true
+  },
+  {
+    "query": "What is VAT?",
+    "should_trigger": false
+  },
+  {
+    "query": "Who should register for VAT?",
+    "should_trigger": false
+  },
+  {
+    "query": "Which supplies are exempt from VAT?",
+    "should_trigger": false
+  }
+]

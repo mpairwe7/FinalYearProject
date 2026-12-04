@@ -1,0 +1,26 @@
+[
+  {
+    "query": "I paid for my driving permit PRN on Mobile Money, but the UDLS portal still says unpaid.",
+    "should_trigger": true
+  },
+  {
+    "query": "My PRN shows paid at the bank but the permit portal says unpaid",
+    "should_trigger": true
+  },
+  {
+    "query": "I paid a PRN for my passport fee but the ministry has not reflected it",
+    "should_trigger": true
+  },
+  {
+    "query": "What is a PRN?",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I generate a PRN?",
+    "should_trigger": false
+  },
+  {
+    "query": "Can I use one PRN for two payments?",
+    "should_trigger": false
+  }
+]
