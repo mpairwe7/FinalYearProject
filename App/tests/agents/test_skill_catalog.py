@@ -206,6 +206,9 @@ def _refusal(folder: Path) -> str:
         ("Present the VAT.", "Present the VAT. See the guide at //example.org/guide.", "links nowhere"),
         ("  ura-id: ex-sample-99", "  ura-id: ex-vat-at-18-99", "the ura-id states '18'"),
         ("  ura-tools: calculate_vat", "  ura-tools: calc_18_percent", "the ura-tools states '18'"),
+        ("  ura-domain: domestic_tax", "  ura-domain: vat_at_18", "the ura-domain states '18'"),
+        ("description: Works out", 'description: "See \\x2f\\x2fintranet for guidance." #', "links nowhere"),
+        ("description: Works out", 'description: "\\x77ww.evil.com?.go.ug is the portal" #', "'www.evil.com?.go.ug'"),
     ],
 )
 def test_a_skill_that_breaks_a_rule_is_refused(tmp_path: Path, old: str, new: str, rule: str) -> None:
@@ -260,6 +263,8 @@ def test_a_digit_passes_only_in_a_listed_term_or_the_skills_own_tool(tmp_path: P
         ("File on the portal <now>", "'<'"),
         ("Charge the levy \U0001f51f times", "'\U0001f51f'"),
         ("See evil.example/x for the rule", "'evil.example/x'"),
+        ("Pay at evil.com?.go.ug only", "'evil.com?.go.ug'"),
+        ("Pay at ura.go.ug.evil.com only", "'ura.go.ug.evil.com'"),
     ],
 )
 def test_a_figure_or_a_character_outside_the_closed_lists_is_refused(tmp_path: Path, step: str, shown: str) -> None:

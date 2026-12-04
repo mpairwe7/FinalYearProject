@@ -48,6 +48,9 @@ _PROSE = frozenset(string.ascii_letters + string.digits + " _" + _EDGE)
 _EXAMPLE = _PROSE | {"%"}
 #: Terms that hold a digit and state no number. A closed list: a new one is added here, in review.
 TERMS_WITH_DIGITS = frozenset({"b2g"})
+#: The hosts a procedure may name. A closed list, for the same reason: a rule that reads a
+#: host out of a word loses to the next spelling ("evil.com?.go.ug").
+HOSTS = frozenset({"portal.ura.go.ug"})
 _NAME_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789-")
 _MAX_LINES = 500
 _SECTION_ORDERS = (["Steps", "Example"], ["Steps", "Example", "Notes"])
@@ -105,14 +108,14 @@ def _stray(text: str, permitted: frozenset[str]) -> str:
 
 
 def _foreign_host(text: str) -> str:
-    """The first word of *text* that names a host outside ``.go.ug``, or ``""``.
+    """The first word of *text* with a dot inside it that is not a listed host, or ``""``.
 
-    An answer may link only to a trusted host. A procedure may name one too
-    ("portal.ura.go.ug"), and no other.
+    A dot inside a word is how a host is written, so it is allowed only in
+    :data:`HOSTS`. A full stop at the end of a word is edge punctuation.
     """
     for word in text.split():
-        host = word.strip(_EDGE).split("/", 1)[0].lower()
-        if "." in host and not host.endswith(".go.ug"):
+        core = word.strip(_EDGE).lower()
+        if "." in core and core not in HOSTS:
             return word
     return ""
 
@@ -285,7 +288,8 @@ def parse_skill(folder: Path) -> SkillFile:
     # tool names are returned with the procedure by the memory tool.
     model_visible = [("name", name.replace("-", " ")), ("description", description), ("title", title), ("notes", notes)]
     model_visible += [(f"step {i}", step) for i, step in enumerate(steps, 1)]
-    for where, text in [("ura-id", slug.replace("-", " ")), *(("ura-tools", tool.replace("_", " ")) for tool in tools)]:
+    listed = [("ura-id", slug.replace("-", " ")), ("ura-domain", domain.replace("_", " "))]
+    for where, text in [*listed, *(("ura-tools", tool.replace("_", " ")) for tool in tools)]:
         stated = first_number(text)
         if stated:
             raise refuse(f"the {where} states {stated!r}: {_NO_NUMBER}")
@@ -298,7 +302,9 @@ def parse_skill(folder: Path) -> SkillFile:
             raise refuse(f"the {where} holds {stray!r}: only letters, spaces and {_EDGE} _ are allowed")
         host = _foreign_host(text)
         if host:
-            raise refuse(f"the {where} names {host!r}: a procedure names no host outside .go.ug")
+            raise refuse(f"the {where} names {host!r}: a dot inside a word is allowed only in a listed host")
+        if _links(text):  # the decoded text, where a YAML escape cannot hide a link
+            raise refuse(f"the {where} {_NO_LINK}")
     # The memory tool returns the example and its arguments with the procedure.
     for where, text in [("example", example), *(("tool arguments", s) for s in _strings(example_args))]:
         stray = _stray(text, _EXAMPLE)

@@ -217,8 +217,11 @@ def verify_money(query: str, answer: str, call_tool: Any) -> tuple[bool | None, 
         return False, {"tool": plan.tool, "reason": "answer states no figure",
                        "expected": dict(fields[:3])}
 
+    # The taxpayer's own amount is not evidence, even when a calculated figure lies within
+    # the tolerance of it: take-home on a salary just over the threshold is one.
+    evidence = {amount for amount in stated if not any(abs(amount - given) <= 0.01 for given in supplied)}
     for key, value in derived:
-        if _relative_match(value, stated):
+        if _relative_match(value, evidence):
             return True, {"tool": plan.tool, "matched_field": key, "matched_value": value}
 
     if any(_relative_match(value, stated) for _, value in fields):
