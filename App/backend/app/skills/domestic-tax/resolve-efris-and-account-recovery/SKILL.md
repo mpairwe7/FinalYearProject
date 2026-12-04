@@ -3,7 +3,6 @@ name: resolve-efris-and-account-recovery
 description: Explains the EFRIS e-receipt refund for final consumers and how to recover an account after losing the phone, SIM or email it is tied to. Use when a taxpayer asks about the e-receipt refund, a one-time password, or a lost SIM, phone or email.
 metadata:
   ura-id: ex-efris-refund-11
-  ura-domain: domestic_tax
   ura-tools: resolve_efris_and_account_recovery
 ---
 

@@ -3,7 +3,6 @@ name: tax-objection
 description: Guides a taxpayer through objecting to a tax assessment and checks whether the objection is in time. Use when a taxpayer disagrees with an assessment and asks how to object. Not for customs objections, which follow their own procedure.
 metadata:
   ura-id: ex-tax-objection-05
-  ura-domain: compliance
   ura-tools: objection_requirements
 ---
 

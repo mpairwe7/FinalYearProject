@@ -3,7 +3,6 @@ name: calculate-rental-pooled
 description: Works out rental tax for an individual landlord with several buildings, pooled into one computation. Use when a landlord asks how rental income from more than one property is taxed.
 metadata:
   ura-id: ex-rental-pooled-12
-  ura-domain: domestic_tax
   ura-tools: calculate_rental_tax
 ---
 

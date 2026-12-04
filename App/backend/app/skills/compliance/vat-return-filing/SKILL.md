@@ -3,7 +3,6 @@ name: vat-return-filing
 description: Guides a VAT-registered taxpayer through filing a VAT return on the URA portal. Use when a taxpayer asks how or when to file a VAT return.
 metadata:
   ura-id: ex-vat-return-04
-  ura-domain: compliance
   ura-tools: return_filing
 ---
 

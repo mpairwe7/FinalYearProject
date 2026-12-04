@@ -3,7 +3,6 @@ name: <skill-name>
 description: <What the procedure does, in one sentence.> Use when <the questions it serves>.
 metadata:
   ura-id: ex-<slug>-<nn>
-  ura-domain: <domain>
   ura-tools: <tool_name>
 ---
 

@@ -3,7 +3,6 @@ name: assess-life-event-tax-onboarding
 description: Works out what a life event such as a trading licence application means for a person's tax registration. Use when a taxpayer mentions a trading licence, KCCA or IRAS.
 metadata:
   ura-id: ex-life-event-07
-  ura-domain: onboarding
   ura-tools: assess_life_event_tax_onboarding
 ---
 

@@ -3,7 +3,6 @@ name: evaluate-b2g-and-uesw-clearance
 description: Sets out the tax clearance, e-invoicing and withholding requirements for a supplier to government. Use when a taxpayer asks about a government contract, public procurement, PPDA, e-GP or IFMS.
 metadata:
   ura-id: ex-b2g-uesw-08
-  ura-domain: customs
   ura-tools: evaluate_b2g_and_uesw_clearance
 ---
 

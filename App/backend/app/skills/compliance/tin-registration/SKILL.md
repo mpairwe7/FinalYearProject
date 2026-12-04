@@ -3,7 +3,6 @@ name: tin-registration
 description: Guides a person or an organisation through getting a Taxpayer Identification Number online. Use when a taxpayer asks how to register for, apply for or obtain a TIN.
 metadata:
   ura-id: ex-tin-reg-03
-  ura-domain: compliance
   ura-tools: tin_procedure_help
 ---
 

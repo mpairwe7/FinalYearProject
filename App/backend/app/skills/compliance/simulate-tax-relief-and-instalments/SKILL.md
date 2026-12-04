@@ -3,7 +3,6 @@ name: simulate-tax-relief-and-instalments
 description: Compares the penalty and interest on unpaid tax with voluntary disclosure relief and an instalment plan. Use when a taxpayer asks to have penalties or interest waived, to disclose voluntarily or to pay in instalments.
 metadata:
   ura-id: ex-voluntary-disclosure-10
-  ura-domain: compliance
   ura-tools: simulate_tax_relief_and_instalments
 ---
 

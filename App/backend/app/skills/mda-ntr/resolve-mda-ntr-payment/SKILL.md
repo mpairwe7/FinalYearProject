@@ -3,7 +3,6 @@ name: resolve-mda-ntr-payment
 description: Resolves a government fee paid under a PRN that the receiving agency still shows as unpaid. Use when a taxpayer has paid a PRN and the ministry, department or agency does not reflect the payment.
 metadata:
   ura-id: ex-mda-ntr-06
-  ura-domain: mda_ntr
   ura-tools: resolve_mda_ntr_payment
 ---
 

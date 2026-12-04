@@ -42,7 +42,8 @@ PYTHONPATH=App/backend python3 -m app.db.seed_prototype   # development only
 | `guardrails/` | OWASP LLM01–09 (ADR-0061): `input_checks.py` (`InputGuard`, `scan_*_text`), `fences.py` (spotlight fences), `pii.py` (redaction, streaming DLP), `output_checks.py` (`OutputGuard`, the figure release gate, link provenance), `normalize.py` (shared canonicalisation), `premise.py` (false premises and fact contradictions), `friction.py` (friction against adaptive probing), `pdf.py` (PDF intake guards) |
 | `middleware/` | `logger.py` (root JSON logging: request id, trace ids, scrubbed `attributes` and tracebacks), `rate_limiter.py` (the shared slowapi `limiter` and per-route ceilings), `error_handler.py` (the 401 challenge on every HTTP error) |
 | `observability/` | `analytics.py` (the one metrics facade: prometheus_client, all workers; `record_chat_turn`), `tracing.py` (OTel setup; `llm_call`, `trace_tool_call`, GenAI spans and turn token usage), `client_telemetry.py` (Web Vitals and client errors from the browser), `security_events.py` (OWASP Logging Vocabulary events) (ADR-0060) |
-| `memory/` | Working, episodic, semantic and procedural memory and the resolution ledger; `case_facts.py` (facts the taxpayer stated in this conversation) and `language_state.py` (the conversation's answer language) (ADR-0060); `topics.py` (the task a conversation is about); `skill_catalog.py` (the curated procedures, read from the Agent Skills folders in `skills/`, ADR-0069) |
+| `memory/` | Working, episodic, semantic and procedural memory and the resolution ledger; `case_facts.py` (facts the taxpayer stated in this conversation) and `language_state.py` (the conversation's answer language) (ADR-0060); `topics.py` (the task a conversation is about); `procedural.py` builds its curated exemplars from `skills/` |
+| `skills/` | The curated procedures (ADR-0069, ADR-0071): one Agent Skills folder per procedure under a group folder that is its domain (`<group>/<name>/SKILL.md` and `evals/trigger-queries.json`), `_template/`, and `catalog.py` (the validator and loader). Imports nothing else from `app` |
 | `audit/` | Hash-chained ledger, `turns.append_turn` (one row per answer while `audit_ledger` is on; a failed append is counted and logged, never retried), RFC 3161 seals (`tsa.py`) |
 | `mt.py` | Shared translation cache + the figure-fidelity guard |
 | `linear_text.py` | `strip_spans`, `strip_blocks`, `email_spans`, `sub_emails`: one-pass scans that replace a regex exactly (ADR-0057) |
@@ -54,9 +55,10 @@ PYTHONPATH=App/backend python3 -m app.db.seed_prototype   # development only
   can match the same text, and no run then a literal on an unanchored search. CodeQL fails the
   PR otherwise, and a lookbehind, a lookahead or a `pos` argument does not satisfy it; use
   `linear_text` or a scan, and keep the old regex as the test oracle (ADR-0057).
-- A curated procedure is a folder under `memory/skills/` holding `SKILL.md` and
-  `evals/trigger-queries.json`. It holds no digit outside a listed term or its own tool name and no link, and its trigger stays in
-  `procedural._CURATED_TRIGGERS` (ADR-0069). Start from `memory/skills/_template/`
+- A curated procedure is a folder under `skills/<group>/` holding `SKILL.md` and
+  `evals/trigger-queries.json`; the group folder is its domain. It holds no digit outside a
+  listed term or its own tool name and no link, and its trigger stays in
+  `procedural._CURATED_TRIGGERS` (ADR-0069, ADR-0071). Start from `skills/_template/`
   (App/docs/runbooks/add-a-procedure-skill.md).
 - Retrieval flags `hyde`, `graph_fusion`, `tool_rag` stay default off.
 - Beside a readable document a fast path may answer but may not ask. Each chat route works out `has_readable_document(attachments)` once and passes it to `_maybe_handle_fast_paths(beside_document=...)`. The declines, the exact calculator answer and the rate table still run. The paths that ask for a missing detail do not, because the detail may be in the document. A document with no extracted text counts as none, so the taxpayer is still asked. Do not make a path's answer depend on words in the message that seem to point at the document: that was tried and measured to cost self-contained questions their instant answer (ADR-0068 part 2).

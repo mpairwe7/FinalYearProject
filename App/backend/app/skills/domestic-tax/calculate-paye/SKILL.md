@@ -3,7 +3,6 @@ name: calculate-paye
 description: Works out the PAYE deducted from an employee's pay with the PAYE calculator. Use when a taxpayer asks how much PAYE applies to a salary or wage.
 metadata:
   ura-id: ex-paye-calc-01
-  ura-domain: domestic_tax
   ura-tools: calculate_paye
 ---
 

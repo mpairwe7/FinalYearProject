@@ -3,7 +3,6 @@ name: calculate-vat
 description: Works out the VAT on an amount, VAT-inclusive or VAT-exclusive, with the VAT calculator. Use when a taxpayer asks how much VAT applies to a price or a sale.
 metadata:
   ura-id: ex-vat-calc-02
-  ura-domain: domestic_tax
   ura-tools: calculate_vat
 ---
 

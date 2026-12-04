@@ -3,8 +3,8 @@
 Seven of the twelve curated procedures typed a threshold, a rate, a deadline, a
 section number or a form code into nine steps of the outline that reaches every
 generation prompt. The procedures are now files under
-``App/backend/app/memory/skills/``, and the validator refuses a number or a link
-in any text a model reads. These tests are the gate for those files.
+``App/backend/app/skills/<group>/`` (ADR-0071), and the validator refuses a number or
+a link in any text a model reads. These tests are the gate for those files.
 """
 
 from __future__ import annotations
@@ -23,14 +23,14 @@ sys.path.insert(0, str(REPO_ROOT / "App" / "backend"))
 from app.guardrails.input_checks import scan_retrieved_text  # noqa: E402
 from app.memory import procedural  # noqa: E402
 from app.memory.procedural import ProceduralMemory  # noqa: E402
-from app.memory.skill_catalog import (  # noqa: E402
+from app.rag.pipeline import ChatModel  # noqa: E402
+from app.skills import (  # noqa: E402
     SKILLS_DIR,
     SkillError,
     first_number,
     load_catalog,
     parse_skill,
 )
-from app.rag.pipeline import ChatModel  # noqa: E402
 
 SKILLS, REFUSED = load_catalog()
 
@@ -46,6 +46,11 @@ def _by_name(skill) -> str:
     return skill.name
 
 
+def _folder(skill) -> Path:
+    """The group folder, with - as _, is the domain."""
+    return SKILLS_DIR / skill.domain.replace("_", "-") / skill.name
+
+
 def test_the_catalog_refuses_nothing_and_holds_the_twelve_procedures() -> None:
     assert REFUSED == ()
     assert [s.name for s in SKILLS] == [s.name for s in sorted(SKILLS, key=lambda s: s.exemplar_id[-2:])]
@@ -59,7 +64,7 @@ def test_every_trigger_has_a_skill_and_every_skill_a_trigger() -> None:
 
 @pytest.mark.parametrize("skill", SKILLS, ids=_by_name)
 def test_its_trigger_queries_get_it_and_its_near_misses_do_not(skill) -> None:
-    path = SKILLS_DIR / skill.name / "evals" / "trigger-queries.json"
+    path = _folder(skill) / "evals" / "trigger-queries.json"
     cases = json.loads(path.read_text(encoding="utf-8"))
     assert sum(c["should_trigger"] is True for c in cases) >= 3
     assert sum(c["should_trigger"] is False for c in cases) >= 3
@@ -120,12 +125,15 @@ def test_the_image_keeps_the_skill_files() -> None:
         for line in (REPO_ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     ]
-    files = [p.relative_to(REPO_ROOT).as_posix() for p in SKILLS_DIR.rglob("*") if p.is_file()]
+    files = [p.relative_to(REPO_ROOT).as_posix() for p in SKILLS_DIR.rglob("*") if p.suffix in {".md", ".json"}]
     assert any(f.endswith("/SKILL.md") for f in files)
     assert [f for f in files if _dockerignore_excludes(f, patterns)] == []
     # The check can see the line that would break production silently.
     assert _dockerignore_excludes(files[0], [*patterns, "**/*.md", "**/*.json"])
 
+
+GROUP = "domestic-tax"
+VAT = SKILLS_DIR / GROUP / "calculate-vat"
 
 TEMPLATE_VALUES = {
     "<skill-name>": "sample-skill",
@@ -133,7 +141,6 @@ TEMPLATE_VALUES = {
     "<the questions it serves>": "a taxpayer asks for the VAT on a price",
     "<slug>": "sample",
     "<nn>": "99",
-    "<domain>": "domestic_tax",
     "<tool_name>": "calculate_vat",
     "<Title>": "Sample",
     "<Identify what the taxpayer gave>": "Extract the amount",
@@ -145,7 +152,7 @@ TEMPLATE_VALUES = {
 
 
 def _filled_template(tmp_path: Path, **edits: str) -> Path:
-    folder = tmp_path / "sample-skill"
+    folder = tmp_path / GROUP / "sample-skill"
     shutil.copytree(SKILLS_DIR / "_template", folder)
     text = (folder / "SKILL.md").read_text(encoding="utf-8")
     for placeholder, value in TEMPLATE_VALUES.items():
@@ -161,6 +168,7 @@ def _filled_template(tmp_path: Path, **edits: str) -> Path:
 def test_the_filled_template_parses_and_the_template_is_never_loaded(tmp_path: Path) -> None:
     skill = parse_skill(_filled_template(tmp_path))
     assert (skill.exemplar_id, skill.intent, skill.tools) == ("ex-sample-99", "sample_skill", ("calculate_vat",))
+    assert skill.domain == "domestic_tax"
     assert skill.steps == ("Extract the amount", "Execute calculate_vat tool", "State the VAT the tool returns")
     assert (skill.example_args, skill.notes) == ({"amount": 500000}, "Present the VAT.")
     shutil.copytree(SKILLS_DIR / "_template", tmp_path / "_template")
@@ -201,8 +209,9 @@ def _refusal(folder: Path) -> str:
         ("Present the VAT.", "Present the VAT. See www.example.org.", "links nowhere"),
         ("Present the VAT.", "Present the VAT. Write to mailto:help@example.org.", "links nowhere"),
         ("description: Works out", 'description: "See https\\x3a//example.org." #', "links nowhere"),
-        ("  ura-domain: domestic_tax\n", "  ura-domain: domestic_tax\n  allowed-tools: calculate_vat\n", "never approves a tool"),
-        ("  ura-domain: domestic_tax\n", "  ura-domain: domestic_tax\n  allowed_tools: calculate_vat\n", "unknown metadata key"),
+        ("  ura-tools: calculate_vat\n", "  ura-tools: calculate_vat\n  allowed-tools: calculate_vat\n", "never approves a tool"),
+        ("  ura-tools: calculate_vat\n", "  ura-domain: domestic_tax\n  ura-tools: calculate_vat\n", "the group folder is the domain"),
+        ("  ura-tools: calculate_vat\n", "  ura-tools: calculate_vat\n  allowed_tools: calculate_vat\n", "unknown metadata key"),
         ("Present the VAT.", "Present the VAT. See the guide at //example.org/guide.", "links nowhere"),
         ("  ura-id: ex-sample-99", "  ura-id: ex-vat-at-18-99", "the ura-id states '18'"),
         ("  ura-tools: calculate_vat", "  ura-tools: calc_18_percent", "the ura-tools states '18'"),
@@ -219,7 +228,8 @@ def test_a_number_is_refused_with_where_it_comes_from(tmp_path: Path) -> None:
 
 def test_a_number_in_the_name_is_refused(tmp_path: Path) -> None:
     """The name becomes the intent, which heads the outline in the prompt."""
-    folder = _filled_template(tmp_path, **{"name: sample-skill": "name: vat-18-rate"}).rename(tmp_path / "vat-18-rate")
+    folder = _filled_template(tmp_path, **{"name: sample-skill": "name: vat-18-rate"})
+    folder = folder.rename(folder.parent / "vat-18-rate")
     with pytest.raises(SkillError) as err:
         parse_skill(folder)
     assert "the name states '18'" in err.value.reason
@@ -228,7 +238,7 @@ def test_a_number_in_the_name_is_refused(tmp_path: Path) -> None:
 def test_a_file_the_parser_cannot_survive_costs_one_procedure_not_the_service(tmp_path: Path) -> None:
     """The catalog loads at import. A deeply nested file raised RecursionError there."""
     folder = _filled_template(tmp_path, **{'{"amount": 500000}': "[" * 100_000 + "]" * 100_000})
-    shutil.copytree(SKILLS_DIR / "calculate-vat", tmp_path / "calculate-vat")
+    shutil.copytree(VAT, folder.parent / "calculate-vat")
     kept, refused = load_catalog(tmp_path)
     assert [s.name for s in kept] == ["calculate-vat"]
     assert len(refused) == 1 and refused[0].startswith(f"{folder.name}: ")
@@ -245,7 +255,7 @@ def test_a_digit_passes_only_in_a_listed_term_or_the_skills_own_tool(tmp_path: P
     edits = {"1. Extract the amount": step, "ura-tools: calculate_vat": "ura-tools: evaluate_b2g_and_uesw_clearance"}
     assert parse_skill(_filled_template(tmp_path, **edits)).steps[0] == step[3:]
     # The same step in a skill that does not list that tool.
-    shutil.rmtree(tmp_path / "sample-skill")
+    shutil.rmtree(tmp_path / GROUP / "sample-skill")
     assert "'evaluate_b2g_and_uesw_clearance'" in _refusal(_filled_template(tmp_path, **{"1. Extract the amount": step}))
 
 
@@ -288,14 +298,52 @@ def test_a_skill_file_that_is_a_link_is_refused(tmp_path: Path) -> None:
 
 def test_a_duplicate_ura_id_refuses_both_and_keeps_the_rest(tmp_path: Path) -> None:
     first = _filled_template(tmp_path)
-    shutil.copytree(first, tmp_path / "other-skill")
-    other = tmp_path / "other-skill" / "SKILL.md"
+    shutil.copytree(first, first.parent / "other-skill")
+    other = first.parent / "other-skill" / "SKILL.md"
     other.write_text(other.read_text(encoding="utf-8").replace("name: sample-skill", "name: other-skill"), encoding="utf-8")
-    shutil.copytree(SKILLS_DIR / "calculate-vat", tmp_path / "calculate-vat")
+    shutil.copytree(VAT, first.parent / "calculate-vat")
     kept, refused = load_catalog(tmp_path)
     assert [s.name for s in kept] == ["calculate-vat"]
     assert sorted(m.split(":")[0] for m in refused) == ["other-skill", "sample-skill"]
     assert all("not unique" in m for m in refused)
+
+
+def test_a_skill_name_in_two_groups_refuses_both_and_keeps_the_rest(tmp_path: Path) -> None:
+    first = _filled_template(tmp_path)
+    shutil.copytree(first, tmp_path / "compliance" / "sample-skill")
+    other = tmp_path / "compliance" / "sample-skill" / "SKILL.md"
+    other.write_text(other.read_text(encoding="utf-8").replace("ex-sample-99", "ex-sample-98"), encoding="utf-8")
+    shutil.copytree(VAT, first.parent / "calculate-vat")
+    kept, refused = load_catalog(tmp_path)
+    assert [s.name for s in kept] == ["calculate-vat"]
+    assert sorted(refused) == [
+        "compliance/sample-skill: a skill name is unique across groups",
+        "domestic-tax/sample-skill: a skill name is unique across groups",
+    ]
+
+
+def test_anything_out_of_place_is_refused_and_the_rest_load(tmp_path: Path) -> None:
+    shutil.copytree(VAT, tmp_path / GROUP / "calculate-vat")
+    shutil.copytree(VAT, tmp_path / "vat-18" / "calculate-vat")
+    shutil.copytree(VAT, tmp_path / "Customs" / "calculate-vat")
+    shutil.copytree(SKILLS_DIR / "_template", tmp_path / "_template")
+    (tmp_path / "__pycache__").mkdir()
+    (tmp_path / "__init__.py").write_text("", encoding="utf-8")
+    (tmp_path / "README.md").write_text("notes", encoding="utf-8")
+    (tmp_path / GROUP / "notes.md").write_text("notes", encoding="utf-8")
+    kept, refused = load_catalog(tmp_path)
+    assert [(s.name, s.domain) for s in kept] == [("calculate-vat", "domestic_tax")]
+    reasons = dict(m.split(": ", 1) for m in refused)
+    assert sorted(reasons) == ["Customs", "README.md", "domestic-tax/notes.md", "vat-18"]
+    assert "states no numeral" in reasons["vat-18"]
+    assert "states no numeral" in reasons["Customs"]
+    assert "only group folders" in reasons["README.md"]
+    assert "only skill folders" in reasons["domestic-tax/notes.md"]
+
+
+def test_a_skill_outside_a_group_folder_is_refused(tmp_path: Path) -> None:
+    folder = _filled_template(tmp_path).rename(tmp_path / "sample-skill")
+    assert "it is the domain" in _refusal(folder)
 
 
 def _served_tools() -> set[str]:

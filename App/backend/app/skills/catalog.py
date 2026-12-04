@@ -1,9 +1,10 @@
-"""Curated procedures as Agent Skills files (ADR-0069).
+"""Curated procedures as Agent Skills files (ADR-0069, ADR-0071).
 
-A curated procedure is one folder under ``skills/``: ``SKILL.md`` in the
-Agent Skills format and ``evals/trigger-queries.json``, the queries that
-should and should not get it. :mod:`.procedural` builds its curated
-exemplars from these files. Which question gets which procedure stays in
+A curated procedure is one folder under ``skills/<group>/``: ``SKILL.md`` in
+the Agent Skills format and ``evals/trigger-queries.json``, the queries that
+should and should not get it. The group folder is the procedure's domain.
+:mod:`app.memory.procedural` builds its curated exemplars from these files.
+Which question gets which procedure stays in
 ``procedural._CURATED_TRIGGERS``, beside the code that runs the regexes
 (ADR-0057).
 
@@ -29,15 +30,15 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
-SKILLS_DIR = Path(__file__).with_name("skills")
+SKILLS_DIR = Path(__file__).parent
 
-#: Limits on a procedure. :mod:`.procedural` holds recorded trajectories to the same ones.
+#: Limits on a procedure. :mod:`app.memory.procedural` holds recorded trajectories to the same ones.
 MAX_PLAN_STEPS = 12
 MAX_STEP_CHARS = 300
 TOOL_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 
 _FRONTMATTER_KEYS = frozenset({"name", "description", "metadata", "license", "compatibility"})
-_METADATA_KEYS = frozenset({"ura-id", "ura-domain", "ura-tools"})
+_METADATA_KEYS = frozenset({"ura-id", "ura-tools"})
 _MAX_BYTES = 64 * 1024
 _EDGE = "'()+,-./>;?!&"
 #: Every character the name, description, title, steps and notes may hold. A closed list:
@@ -56,6 +57,8 @@ _NO_NUMBER = (
     "figures, deadlines, section numbers and form codes come from the tool result "
     "or the retrieved passages"
 )
+_GROUP_RULE = "a group folder is named like a skill and states no numeral; with - as _ it is the domain"
+_ROOT_EXTRAS = frozenset({"_template", "__pycache__"})
 
 
 class SkillError(ValueError):
@@ -128,6 +131,14 @@ def _strings(value: Any) -> Iterable[str]:
     elif isinstance(value, list):
         for item in value:
             yield from _strings(item)
+
+
+def _is_group(name: str) -> bool:
+    """The skill-name rule, no numeral, and with - as _ a snake_case domain."""
+    return (
+        set(name) <= _NAME_CHARS and not name.endswith("-") and "--" not in name
+        and not first_number(name.replace("-", " ")) and bool(TOOL_NAME_RE.match(name.replace("-", "_")))
+    )
 
 
 def _links(line: str) -> bool:
@@ -214,9 +225,13 @@ def parse_skill(folder: Path) -> SkillFile:
         raise refuse("metadata maps string keys to string values")
     if "allowed-tools" in metadata:
         raise refuse("allowed-tools is refused: a skill never approves a tool; the tool's own risk tier does (ADR-0022)")
+    if "ura-domain" in metadata:
+        raise refuse("metadata ura-domain is refused: the group folder is the domain")
     unknown = sorted(key for key in metadata if key not in _METADATA_KEYS)
     if unknown:
         raise refuse(f"unknown metadata key: {', '.join(unknown)}")
+    if not _is_group(folder.parent.name):
+        raise refuse(_GROUP_RULE)
 
     exemplar_id = metadata.get("ura-id", "")
     slug, number = exemplar_id[3:-3], exemplar_id[-2:]
@@ -225,10 +240,10 @@ def parse_skill(folder: Path) -> SkillFile:
         and set(slug) <= _NAME_CHARS and number.isascii() and number.isdigit()
     ):
         raise refuse("metadata ura-id is shaped ex-<slug>-NN")
-    domain = metadata.get("ura-domain", "")
+    domain = folder.parent.name.replace("-", "_")
     tools = tuple(metadata.get("ura-tools", "").split())
-    if not TOOL_NAME_RE.match(domain) or not tools or not all(TOOL_NAME_RE.match(t) for t in tools):
-        raise refuse("metadata ura-domain and every name in ura-tools are snake_case identifiers")
+    if not tools or not all(TOOL_NAME_RE.match(t) for t in tools):
+        raise refuse("metadata ura-tools names one or more tools, each a snake_case identifier")
     if not TOOL_NAME_RE.match(name.replace("-", "_")):
         raise refuse("the name, with - as _, must be a snake_case intent")
 
@@ -319,21 +334,41 @@ def parse_skill(folder: Path) -> SkillFile:
     )
 
 
+def _entries(folder: Path, refused: list[str]) -> list[tuple[Path, bool]]:
+    """``(path, is_dir)`` for each entry of *folder*, sorted; a read error becomes a refusal."""
+    try:
+        return sorted((p, p.is_dir()) for p in folder.iterdir())
+    except OSError as exc:
+        refused.append(f"{folder.name}: cannot be read: {exc}")
+        return []
+
+
 def load_catalog(root: Path = SKILLS_DIR) -> tuple[tuple[SkillFile, ...], tuple[str, ...]]:
-    """The skills under *root* in ``ura-id`` order, and one message per folder refused.
+    """The skills under ``root/<group>/`` in ``ura-id`` order, and one message per folder refused.
 
     Never raises. A refused folder is logged at error level and left out, so a
     bad file costs one procedure and never the memory service; CI is where a
-    bad file fails (``App/tests/agents/test_skill_catalog.py``). A folder whose
-    name starts with ``_`` (the template) is never loaded.
+    bad file fails (``App/tests/agents/test_skill_catalog.py``). The root holds
+    group folders, ``_template`` (never loaded), Python files and
+    ``__pycache__``; a group folder holds skill folders; a skill name is unique
+    across groups.
     """
     skills: list[SkillFile] = []
     refused: list[str] = []
-    try:
-        folders = sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith("_"))
-    except OSError as exc:
-        folders = []
-        refused.append(f"{root.name}: the skills directory cannot be read: {exc}")
+    folders: list[Path] = []
+    for entry, is_dir in _entries(root, refused):
+        if entry.name in _ROOT_EXTRAS or (entry.suffix == ".py" and not is_dir):
+            continue
+        if not is_dir:
+            refused.append(f"{entry.name}: the skills directory holds only group folders, _template and Python files")
+        elif not _is_group(entry.name):
+            refused.append(f"{entry.name}: {_GROUP_RULE}")
+        else:
+            for folder, folder_is_dir in _entries(entry, refused):
+                if folder_is_dir:
+                    folders.append(folder)
+                else:
+                    refused.append(f"{entry.name}/{folder.name}: a group folder holds only skill folders")
     for folder in folders:
         try:
             skills.append(parse_skill(folder))
@@ -342,8 +377,16 @@ def load_catalog(root: Path = SKILLS_DIR) -> tuple[tuple[SkillFile, ...], tuple[
         except Exception as exc:  # this runs at import: no file may take the memory service down
             refused.append(f"{folder.name}: cannot be parsed: {type(exc).__name__}")
     ids = Counter(skill.exemplar_id for skill in skills)
+    names = Counter(skill.name for skill in skills)
     refused += [f"{s.name}: ura-id {s.exemplar_id} is not unique" for s in skills if ids[s.exemplar_id] > 1]
+    refused += [
+        f"{s.domain.replace('_', '-')}/{s.name}: a skill name is unique across groups"
+        for s in skills
+        if names[s.name] > 1
+    ]
     for message in refused:
         logger.error("curated procedure refused: %s", message)
-    kept = sorted((s for s in skills if ids[s.exemplar_id] == 1), key=lambda s: (s.exemplar_id[-2:], s.name))
+    kept = sorted(
+        (s for s in skills if ids[s.exemplar_id] == names[s.name] == 1), key=lambda s: (s.exemplar_id[-2:], s.name)
+    )
     return tuple(kept), tuple(refused)

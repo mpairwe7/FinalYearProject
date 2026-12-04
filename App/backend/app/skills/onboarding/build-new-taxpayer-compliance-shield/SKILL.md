@@ -3,7 +3,6 @@ name: build-new-taxpayer-compliance-shield
 description: Tells a new or dormant taxpayer with no sales which returns are still due and how to file a nil return. Use when a taxpayer asks about nil returns, zero sales or a dormant business.
 metadata:
   ura-id: ex-nil-shield-09
-  ura-domain: onboarding
   ura-tools: build_new_taxpayer_compliance_shield
 ---
 
