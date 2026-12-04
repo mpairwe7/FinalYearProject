@@ -356,12 +356,15 @@ class RestatedInputTests(unittest.TestCase):
         )
         self.assertIsNone(verdict)
 
-    def test_a_non_answer_is_told_the_calculated_figure_not_the_input(self) -> None:
+    def test_a_non_answer_is_rejected_exactly_as_before(self) -> None:
         verdict, detail = verify_money(
             self.QUERY, "VAT applies at the standard rate. [1]", _Recorder(self.RESULT)
         )
         self.assertFalse(verdict)
-        self.assertEqual(detail["expected"], {"gross": 590000.0, "vat": 90000.0})
+        self.assertEqual(detail, {
+            "tool": "calculate_vat", "reason": "answer states no figure",
+            "expected": {"gross": 590000.0, "net": 500000.0, "vat": 90000.0},
+        })
 
     def test_an_answer_that_only_restates_the_input_is_unverified(self) -> None:
         verdict, detail = verify_money(
@@ -378,12 +381,16 @@ class RestatedInputTests(unittest.TestCase):
         )
         self.assertIsNone(verdict)
 
-    def test_an_answer_the_old_check_rejected_is_still_rejected(self) -> None:
-        """Only a pass that rested on the restated input changes outcome."""
+    def test_an_answer_the_old_check_rejected_is_rejected_exactly_as_before(self) -> None:
+        """Only a pass that rested on the restated input changes. A rejection keeps its detail,
+        so the revision is told what it was told before."""
         verdict, detail = verify_money(self.QUERY, "The VAT is UGX 117,000. [1]", _Recorder(self.RESULT))
         self.assertFalse(verdict)
-        self.assertEqual(detail["reason"], "no stated figure matches the recomputation")
-        self.assertEqual(detail["expected"], {"gross": 590000.0, "vat": 90000.0})
+        self.assertEqual(detail, {
+            "tool": "calculate_vat", "reason": "no stated figure matches the recomputation",
+            "expected": {"gross": 590000.0, "net": 500000.0, "vat": 90000.0},
+            "stated": [117000.0],
+        })
 
 
 if __name__ == "__main__":

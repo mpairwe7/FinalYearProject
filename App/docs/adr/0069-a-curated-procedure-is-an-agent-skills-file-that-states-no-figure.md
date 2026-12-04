@@ -37,11 +37,12 @@ Option 3.
 
 - **One procedure is one folder.** `App/backend/app/memory/skills/<name>/` holds `SKILL.md` and `evals/trigger-queries.json`, and nothing else. `memory/skill_catalog.py` parses the folders at import, and `procedural.py` builds the curated exemplars and the skill listing from what it parsed. The `_template/` folder is the starting point for a new procedure and is never loaded. See [How to add a procedure skill](../runbooks/add-a-procedure-skill.md).
 - **The validator holds the standard's rules.** `name` is 1 to 64 characters of `a-z`, `0-9` and hyphens and equals the folder name. `description` is 1 to 1024 characters. `metadata` maps strings to strings. An unknown frontmatter key is refused. The file stays under 500 lines.
-- **The validator holds four rules of this assistant.**
-  - **No number.** The name, the description, the title, every step and the notes state no number. Digits pass only inside a word, as in "B2G": "UGX500000" and "VAT18%" are refused. A threshold, a rate, a deadline, a section number or a form code comes from the tool result or the retrieved passages. The example question is exempt, because it is a taxpayer's own words.
-  - **No link.** A document that a skill points at becomes part of the skill's instructions (OWASP Agentic Skills Top 10, AST05).
-  - **No other file.** A skill folder has no `scripts/`, `references/` or `assets/`. A study of 31,132 public skills found that skills with scripts were 2.12 times more likely to hold a vulnerability.
-  - **No `allowed-tools`.** The standard defines that field as tools "pre-approved to run". Here a tool's risk tier decides what runs (ADR-0022), and a skill never approves a tool.
+- **The validator holds the rules of this assistant as closed lists.** Each says what is allowed, and refuses the rest.
+  - **Characters.** The name, the description, the title, every step and the notes hold only ASCII letters, digits, spaces and `' ( ) + , - . / > ; ? ! & _`. No colon, bracket, backslash or non-ASCII character can form a link, a tag, or a figure that a reader sees and the rule does not.
+  - **No numeral.** A word in that text may hold a digit only if it is a listed term, today "B2G", or one of the skill's own tool names. "45-day", "UGX500000" and "within45days" are refused. The same holds for the skill's id and its tool names. A threshold, a rate, a deadline, a section number or a form code comes from the tool result or the retrieved passages. The example question is exempt, because it is a taxpayer's own words.
+  - **No link, and no host outside `.go.ug`.** A document that a skill points at becomes part of the skill's instructions (OWASP Agentic Skills Top 10, AST05). An answer may link only to a trusted host, and a procedure may name only one.
+  - **No other file.** A skill folder has no `scripts/`, `references/` or `assets/`, and `SKILL.md` is a regular file, not a link. A study of 31,132 public skills found that skills with scripts were 2.12 times more likely to hold a vulnerability.
+  - **No `allowed-tools`, and no metadata key beyond `ura-id`, `ura-domain` and `ura-tools`.** The standard defines `allowed-tools` as tools "pre-approved to run". Here a tool's risk tier decides what runs (ADR-0022), and a skill never approves a tool.
 - **The trigger stays in code.** `procedural._CURATED_TRIGGERS` still decides which question gets which procedure, and this change does not edit it. A trigger is a regex over chat text. CodeQL checks a regex only in source (ADR-0057), so a regex in a data file would leave that check.
 - **Every skill carries its trigger queries.** `evals/trigger-queries.json` lists questions that must get the procedure and near misses that must not, in the shape the standard's guide uses. The gate runs them on every change.
 - **Ten steps change.** Nine are reworded to remove a figure, and each now points at the tool result or the passages. The tenth, in the pooled rental procedure, names the tool that exists. For example, "Explain that one annual threshold applies across all pooled buildings, with the threshold and the rental tax the tool returns".
@@ -63,7 +64,8 @@ This change deliberately does not do four things.
 - For the seven reworded procedures the model no longer reads a figure in its outline, and for two of them the outline now names a tool the model can call. The figure reaches the answer from the tool result, the verified facts or a passage, where the figure lock can check it. On a turn where none of those carries the figure, the answer does not state it.
 - The memory tool's `procedural` recall changes with the files: the plan of seven procedures, the tool of two, and the demonstration turn, which no longer carries the typed strings `statutory_deadline` and "18% VAT". Its listing shows twelve procedures in place of four stubs, so a search for "rate" or "take-home" that matched a stub now matches nothing. The example question and its tool arguments still hold amounts, as before: they are a taxpayer's own words, and the rule exempts them.
 - The files follow the standard, so another runtime that reads Agent Skills can read them. The triggers do not travel with them.
-- The no-number rule reads numerals, not words. It refuses "45-day" and lets "forty-five days" through, so a figure spelled out is the reviewer's to catch. A word list was not added: it would refuse ordinary prose such as "one annual threshold" and still miss the next phrasing. The rule is a reviewer's aid. The controls on a figure in an answer are the figure lock and the money check.
+- The no-numeral rule reads digits, not words. It refuses "45-day" and lets "forty-five days" and "Section XXIV" through, so a figure spelled in letters is the reviewer's to catch. A word list was not added: it would refuse ordinary prose such as "one annual threshold" and still miss the next phrasing. The rule is a reviewer's aid. The controls on a figure in an answer are the figure lock and the money check.
+- The closed character list is blunt. A step cannot hold a colon or a quotation mark. The author rewords the step.
 - A bad skill file costs one procedure, not the memory service: the loader logs it and leaves it out, whatever the parser raises. CI is where a bad file fails.
 
 ## Confirmation
@@ -73,10 +75,10 @@ This change deliberately does not do four things.
   - every trigger has a skill, and every skill has a trigger
   - each skill's trigger queries get that skill, and its near misses do not
   - no description, step or note carries an injection (`scan_retrieved_text`)
-  - each rendered outline is the skill's steps and states no number
+  - each rendered outline is the skill's steps and holds no digit outside a listed term or its own tool name
   - every tool a skill names is served, and its example arguments run
   - the template parses once filled, and is never loaded
-  - a wrong name, a number in the name, a missing description, an unknown key, one step, a figure, a figure glued to a word, a link, an HTML anchor, a `scripts/` folder, `allowed-tools`, malformed arguments and a duplicate id are each refused
+  - a wrong name, a number in the name, the id or a tool name, a missing description, an unknown key, one step, a figure, a figure inside a word, a character outside the list, a link, a foreign host, a link inside the tool arguments, a `scripts/` folder, a linked `SKILL.md`, `allowed-tools`, malformed arguments and a duplicate id are each refused
   - the root `.dockerignore` keeps the files in the image
 - Which question gets which procedure is the same on both commits. Over the 1,113 distinct FAQ questions, 35 get a procedure on the parent and 35 on this change, each the same one. The 12 example questions and the 72 trigger queries agree too. The triggers were not edited.
 - `App/tests/agents/test_procedural_memory_safety.py` passes unchanged.

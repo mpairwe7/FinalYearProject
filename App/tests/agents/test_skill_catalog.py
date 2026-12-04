@@ -84,7 +84,7 @@ def test_what_a_model_reads_carries_no_injection(skill) -> None:
 def test_the_prompt_outline_is_its_steps_and_states_no_number(skill) -> None:
     block = ChatModel._get_procedural_guidance_context(skill.example)
     assert f"Standard Operating Sequence: {' -> '.join(skill.steps)}" in block.splitlines()
-    assert first_number(block) == "", block
+    assert first_number(block, skill.tools) == "", block
 
 
 def _dockerignore_excludes(path: str, patterns: list[str]) -> bool:
@@ -202,6 +202,10 @@ def _refusal(folder: Path) -> str:
         ("Present the VAT.", "Present the VAT. Write to mailto:help@example.org.", "links nowhere"),
         ("description: Works out", 'description: "See https\\x3a//example.org." #', "links nowhere"),
         ("  ura-domain: domestic_tax\n", "  ura-domain: domestic_tax\n  allowed-tools: calculate_vat\n", "never approves a tool"),
+        ("  ura-domain: domestic_tax\n", "  ura-domain: domestic_tax\n  allowed_tools: calculate_vat\n", "unknown metadata key"),
+        ("Present the VAT.", "Present the VAT. See the guide at //example.org/guide.", "links nowhere"),
+        ("  ura-id: ex-sample-99", "  ura-id: ex-vat-at-18-99", "the ura-id states '18'"),
+        ("  ura-tools: calculate_vat", "  ura-tools: calc_18_percent", "the ura-tools states '18'"),
     ],
 )
 def test_a_skill_that_breaks_a_rule_is_refused(tmp_path: Path, old: str, new: str, rule: str) -> None:
@@ -218,7 +222,7 @@ def test_a_number_in_the_name_is_refused(tmp_path: Path) -> None:
     folder = _filled_template(tmp_path, **{"name: sample-skill": "name: vat-18-rate"}).rename(tmp_path / "vat-18-rate")
     with pytest.raises(SkillError) as err:
         parse_skill(folder)
-    assert "the name states 'vat-18-rate'" in err.value.reason
+    assert "the name states '18'" in err.value.reason
 
 
 def test_a_file_the_parser_cannot_survive_costs_one_procedure_not_the_service(tmp_path: Path) -> None:
@@ -236,10 +240,50 @@ def test_a_scripts_folder_is_refused(tmp_path: Path) -> None:
     assert "nothing else" in _refusal(folder)
 
 
-def test_a_word_or_identifier_with_a_digit_inside_is_not_a_number(tmp_path: Path) -> None:
+def test_a_digit_passes_only_in_a_listed_term_or_the_skills_own_tool(tmp_path: Path) -> None:
     step = "1. Check B2G clearance with evaluate_b2g_and_uesw_clearance"
-    skill = parse_skill(_filled_template(tmp_path, **{"1. Extract the amount": step}))
-    assert skill.steps[0] == step[3:]
+    edits = {"1. Extract the amount": step, "ura-tools: calculate_vat": "ura-tools: evaluate_b2g_and_uesw_clearance"}
+    assert parse_skill(_filled_template(tmp_path, **edits)).steps[0] == step[3:]
+    # The same step in a skill that does not list that tool.
+    shutil.rmtree(tmp_path / "sample-skill")
+    assert "'evaluate_b2g_and_uesw_clearance'" in _refusal(_filled_template(tmp_path, **{"1. Extract the amount": step}))
+
+
+@pytest.mark.parametrize(
+    ("step", "shown"),
+    [
+        ("Charge VAT18percent", "'VAT18percent'"),
+        ("Object within45days", "'within45days'"),
+        ("Use form DT3008A", "'DT3008A'"),
+        ("Object within the \u316445\u3164day window", "'\u316445\u3164day'"),
+        ("Note: file on time", "':'"),
+        ("File on the portal <now>", "'<'"),
+        ("Charge the levy \U0001f51f times", "'\U0001f51f'"),
+        ("See evil.example/x for the rule", "'evil.example/x'"),
+    ],
+)
+def test_a_figure_or_a_character_outside_the_closed_lists_is_refused(tmp_path: Path, step: str, shown: str) -> None:
+    assert shown in _refusal(_filled_template(tmp_path, **{"1. Extract the amount": f"1. {step}"}))
+
+
+def test_a_trusted_host_may_be_named(tmp_path: Path) -> None:
+    notes = "Present the VAT on portal.ura.go.ug."
+    assert parse_skill(_filled_template(tmp_path, **{"Present the VAT.": notes})).notes == notes
+
+
+def test_a_link_inside_the_tool_arguments_is_refused(tmp_path: Path) -> None:
+    """The memory tool returns the example's arguments with the procedure."""
+    escaped = '{"amount": 500000, "see": "https\\u003a\\u002f\\u002fexample.org"}'
+    assert "links nowhere" in _refusal(_filled_template(tmp_path, **{'{"amount": 500000}': escaped}))
+
+
+def test_a_skill_file_that_is_a_link_is_refused(tmp_path: Path) -> None:
+    """A link to a device or a pipe would never finish reading."""
+    folder = _filled_template(tmp_path)
+    real = tmp_path / "elsewhere.md"
+    (folder / "SKILL.md").rename(real)
+    (folder / "SKILL.md").symlink_to(real)
+    assert "not links" in _refusal(folder)
 
 
 def test_a_duplicate_ura_id_refuses_both_and_keeps_the_rest(tmp_path: Path) -> None:

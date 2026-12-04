@@ -55,7 +55,7 @@ PYTHONPATH=App/backend python3 -m app.db.seed_prototype   # development only
   PR otherwise, and a lookbehind, a lookahead or a `pos` argument does not satisfy it; use
   `linear_text` or a scan, and keep the old regex as the test oracle (ADR-0057).
 - A curated procedure is a folder under `memory/skills/` holding `SKILL.md` and
-  `evals/trigger-queries.json`. It states no number and no link, and its trigger stays in
+  `evals/trigger-queries.json`. It holds no digit outside a listed term or its own tool name and no link, and its trigger stays in
   `procedural._CURATED_TRIGGERS` (ADR-0069). Start from `memory/skills/_template/`
   (App/docs/runbooks/add-a-procedure-skill.md).
 - Retrieval flags `hyde`, `graph_fusion`, `tool_rag` stay default off.

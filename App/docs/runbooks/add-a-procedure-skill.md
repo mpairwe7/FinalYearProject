@@ -12,10 +12,14 @@ Each procedure is an Agent Skills folder under `App/backend/app/memory/skills/`.
 
 - A new procedure changes answers. Bring the evidence that it helps: the
   questions it should serve and what the answer lacks without it.
-- The procedure states no number and no link. A threshold, rate, deadline,
+- The procedure holds no numeral and no link. A threshold, rate, deadline,
   section number or form code comes from a tool result or a retrieved passage.
-  The validator refuses a figure in the description, the title, a step or the
-  notes (G720).
+  The validator refuses a digit in the name, the description, the title, a step
+  or the notes, unless the word is a listed term ("B2G") or one of the skill's
+  own tool names (G720). A figure spelled in letters is yours to keep out.
+- Those texts hold only ASCII letters, digits, spaces and `' ( ) + , - . / > ; ? ! & _`.
+  Reword a step that needs a colon or a quotation mark. The only host a
+  procedure may name is one under `.go.ug`.
 - A skill never approves a tool. The tool's own risk tier does (ADR-0022), so the
   validator refuses `allowed-tools`.
 

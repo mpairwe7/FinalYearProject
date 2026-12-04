@@ -18,9 +18,11 @@ from __future__ import annotations
 import json
 import logging
 import re
+import string
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from collections.abc import Iterable
 from typing import Any
 
 import yaml
@@ -35,6 +37,17 @@ MAX_STEP_CHARS = 300
 TOOL_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 
 _FRONTMATTER_KEYS = frozenset({"name", "description", "metadata", "license", "compatibility"})
+_METADATA_KEYS = frozenset({"ura-id", "ura-domain", "ura-tools"})
+_MAX_BYTES = 64 * 1024
+_EDGE = "'()+,-./>;?!&"
+#: Every character the name, description, title, steps and notes may hold. A closed list:
+#: no colon, bracket, angle-open, backslash or non-ASCII character can form a link, a tag
+#: or a figure the reader sees and the rule does not.
+_PROSE = frozenset(string.ascii_letters + string.digits + " _" + _EDGE)
+#: The example is a taxpayer's own question, so it may also hold a percent sign.
+_EXAMPLE = _PROSE | {"%"}
+#: Terms that hold a digit and state no number. A closed list: a new one is added here, in review.
+TERMS_WITH_DIGITS = frozenset({"b2g"})
 _NAME_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789-")
 _MAX_LINES = 500
 _SECTION_ORDERS = (["Steps", "Example"], ["Steps", "Example", "Notes"])
@@ -72,40 +85,55 @@ class SkillFile:
         return self.name.replace("-", "_")
 
 
-def first_number(text: str) -> str:
-    """The first number *text* states, or ``""``.
+def first_number(text: str, allowed: Iterable[str] = ()) -> str:
+    """The first word of *text* that holds a digit and is not an allowed term, or ``""``.
 
-    Digits state no number only inside a word or an identifier, with a letter
-    or an underscore on both sides: "B2G", ``evaluate_b2g_and_uesw_clearance``.
-    "UGX500000", "VAT18%" and "FY2026-27" each state one.
+    A digit is allowed in :data:`TERMS_WITH_DIGITS` ("B2G") and in *allowed*, the
+    skill's own tool names (``evaluate_b2g_and_uesw_clearance``). Nothing else:
+    "45-day", "UGX500000", "VAT18percent" and "within45days" each state a number.
     """
-
-    def in_word(ch: str) -> bool:
-        return (ch.isalpha() and not ch.isnumeric()) or ch == "_"
-
-    i, n = 0, len(text)
-    while i < n:
-        if not text[i].isnumeric():
-            i += 1
-            continue
-        end = i
-        while end < n and text[end].isnumeric():
-            end += 1
-        if not (i and in_word(text[i - 1]) and end < n and in_word(text[end])):
-            start = i
-            while start and not text[start - 1].isspace():
-                start -= 1
-            while end < n and not text[end].isspace():
-                end += 1
-            return text[start:end]
-        i = end
+    terms = TERMS_WITH_DIGITS | {term.lower() for term in allowed}
+    for word in text.split():
+        if any(ch.isdigit() for ch in word) and word.strip(_EDGE).lower() not in terms:
+            return word
     return ""
+
+
+def _stray(text: str, permitted: frozenset[str]) -> str:
+    """The first character of *text* outside *permitted*, or ``""``."""
+    return next((ch for ch in text if ch not in permitted), "")
+
+
+def _foreign_host(text: str) -> str:
+    """The first word of *text* that names a host outside ``.go.ug``, or ``""``.
+
+    An answer may link only to a trusted host. A procedure may name one too
+    ("portal.ura.go.ug"), and no other.
+    """
+    for word in text.split():
+        host = word.strip(_EDGE).split("/", 1)[0].lower()
+        if "." in host and not host.endswith(".go.ug"):
+            return word
+    return ""
+
+
+def _strings(value: Any) -> Iterable[str]:
+    """Every key and string inside a parsed JSON value."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield str(key)
+            yield from _strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
 
 
 def _links(line: str) -> bool:
     stripped, lowered = line.lstrip(), line.lower()
     return (
-        "://" in lowered
+        "//" in lowered
         or "www." in lowered
         or "mailto:" in lowered
         or "href" in lowered
@@ -130,7 +158,13 @@ def parse_skill(folder: Path) -> SkillFile:
                 "a skill folder holds SKILL.md and evals/trigger-queries.json and nothing else "
                 "(no scripts/, references/ or assets/)"
             )
-        lines = (folder / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        skill_md = folder / "SKILL.md"
+        # A link to a device or a pipe would never finish reading.
+        if skill_md.is_symlink() or not skill_md.is_file() or evals.is_symlink():
+            raise refuse("SKILL.md and evals/ are a regular file and a real folder, not links")
+        if skill_md.stat().st_size > _MAX_BYTES:
+            raise refuse(f"SKILL.md is at most {_MAX_BYTES} bytes")
+        lines = skill_md.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError) as exc:
         raise refuse(f"cannot be read: {exc}") from exc
 
@@ -180,6 +214,9 @@ def parse_skill(folder: Path) -> SkillFile:
         raise refuse("metadata maps string keys to string values")
     if "allowed-tools" in metadata:
         raise refuse("allowed-tools is refused: a skill never approves a tool; the tool's own risk tier does (ADR-0022)")
+    unknown = sorted(key for key in metadata if key not in _METADATA_KEYS)
+    if unknown:
+        raise refuse(f"unknown metadata key: {', '.join(unknown)}")
 
     exemplar_id = metadata.get("ura-id", "")
     slug, number = exemplar_id[3:-3], exemplar_id[-2:]
@@ -244,15 +281,29 @@ def parse_skill(folder: Path) -> SkillFile:
             raise refuse("the tool arguments are a JSON object")
     notes = " ".join(filter(None, sections.get("Notes", [])))
 
-    # The name becomes the intent, which heads the outline in the prompt.
-    model_visible = [("name", name), ("description", description), ("title", title), ("notes", notes)]
+    # The name becomes the intent, which heads the outline in the prompt. The id and the
+    # tool names are returned with the procedure by the memory tool.
+    model_visible = [("name", name.replace("-", " ")), ("description", description), ("title", title), ("notes", notes)]
     model_visible += [(f"step {i}", step) for i, step in enumerate(steps, 1)]
-    for where, text in model_visible:
+    for where, text in [("ura-id", slug.replace("-", " ")), *(("ura-tools", tool.replace("_", " ")) for tool in tools)]:
         stated = first_number(text)
         if stated:
             raise refuse(f"the {where} states {stated!r}: {_NO_NUMBER}")
-        if _links(text):  # the parsed text, where a YAML escape cannot hide a link
-            raise refuse(f"the {where} {_NO_LINK}")
+    for where, text in model_visible:
+        stated = first_number(text, tools)
+        if stated:
+            raise refuse(f"the {where} states {stated!r}: {_NO_NUMBER}")
+        stray = _stray(text, _PROSE)
+        if stray:
+            raise refuse(f"the {where} holds {stray!r}: only letters, spaces and {_EDGE} _ are allowed")
+        host = _foreign_host(text)
+        if host:
+            raise refuse(f"the {where} names {host!r}: a procedure names no host outside .go.ug")
+    # The memory tool returns the example and its arguments with the procedure.
+    for where, text in [("example", example), *(("tool arguments", s) for s in _strings(example_args))]:
+        stray = _stray(text, _EXAMPLE)
+        if stray or _links(text) or _foreign_host(text):
+            raise refuse(f"the {where} holds {stray or _foreign_host(text) or 'a link'!r}: {_NO_LINK}")
 
     return SkillFile(
         name=name,

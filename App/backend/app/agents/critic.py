@@ -215,7 +215,7 @@ def verify_money(query: str, answer: str, call_tool: Any) -> tuple[bool | None, 
         # The answer to a calculation question printed no figure at all.
         # Not a mismatch — a non-answer — and the caller should see it.
         return False, {"tool": plan.tool, "reason": "answer states no figure",
-                       "expected": dict(derived[:3])}
+                       "expected": dict(fields[:3])}
 
     for key, value in derived:
         if _relative_match(value, stated):
@@ -230,7 +230,7 @@ def verify_money(query: str, answer: str, call_tool: Any) -> tuple[bool | None, 
     return False, {
         "tool": plan.tool,
         "reason": "no stated figure matches the recomputation",
-        "expected": dict(derived[:3]),
+        "expected": dict(fields[:3]),
         "stated": sorted(stated)[:5],
     }
 
