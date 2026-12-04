@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-12/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-12/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| Procurement Reference Number | Subject matter of Procurement | Prebid Meeting | Date of Bid Closing | Bid Security UGX |\n| --- | --- | --- | --- | --- |\n| URA/ITID/NCON/26-27/00931 | Provision of Support and Maintenance of Cyber Security Awareness Platform -Knowb4. | Friday 02 nd October, 2026 at 10:00am | Wednesday 21 st October, 2026 at 10:00am | 5,000,000 |\n| URA/ITID/NCON/26-27/00937 | Acquisition of an IT Service Management Tool | Friday 02 nd October, 2026 at 10:00am | Wednesday 21 st October, 2026 at 10:00am | 10,000,000 |\n\nThe bidding document(s) shall be inspected and issued at the address below;\nThe Assistant Commissioner, Procurement and Disposal Division,\nUganda Revenue Authority Headquarters,\nPlot M193/M194, Nakawa Industrial Area,\n13 th Floor, URA Tower – Procurement Office\nP.O. Box 7279, Kampala.\nContact: +256 417442087\nEmail: ProcurementInquiries@ura.go.ug\nThe Bidding document in English may be collected by interested bidders upon payment of nonrefundable fee and submission of a written application letter to the Assistant Commissioner Procurement and Disposal Division at the address in (2) above.\nBidders are advised to generate Bank Payment Registration Slips from the URA website at ura.go.ug and make payment of a non-refundable fee of UGX: 100,000 to any bank authorized to receive Non-Tax Revenue fees on behalf of URA.\nThe deadline for bid submission shall be at Wednesday 21 st October, 2026 at 10:00am\nThe detailed bid notice is available at the Entity’s website at https://ura.go.ug and at ppda.go.ug.\nUganda Revenue Authority is regulated by the Public Procurement and Disposal of Public Assets\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "094e14194f5aa1f8",
+  "raw_sha256": "9ffcc486533f1b162aea67806a851f9c2a526cb7757da93fed3282572c435886",
+  "timestamp": "2026-12-04T05:28:18Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-09-22",
+  "modified_at": "2026-09-22",
+  "date_source": "meta",
+  "section": "Biddings, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "Procurement Reference Number",
+        "Subject matter of Procurement",
+        "Prebid Meeting",
+        "Date of Bid Closing",
+        "Bid Security UGX"
+      ],
+      "rows": [
+        [
+          "URA/ITID/NCON/26-27/00931",
+          "Provision of Support and Maintenance of Cyber Security Awareness Platform -Knowb4.",
+          "Friday 02 nd October, 2026 at 10:00am",
+          "Wednesday 21 st October, 2026 at 10:00am",
+          "5,000,000"
+        ],
+        [
+          "URA/ITID/NCON/26-27/00937",
+          "Acquisition of an IT Service Management Tool",
+          "Friday 02 nd October, 2026 at 10:00am",
+          "Wednesday 21 st October, 2026 at 10:00am",
+          "10,000,000"
+        ]
+      ],
+      "row_count": 2
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-2/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-2/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| Procurement Reference Number | Subject of the Procurement | Bid Security (UGX) | Pre-bid Meeting | Date of Bid Closing |\n| --- | --- | --- | --- | --- |\n| URA/CGO/NCON/25-26/01973 | Provision of Hotel and Hospitality Services Under Framework Contract. | 500,000 | 11 th March 2026 at 10:00am on 13 th Floor URA Tower Procurement Office. | Friday 27 th March 2026 at 10:00am on 13 th Floor URA Tower Procurement Office. |\n| URA/CSD/CONS/25-26/01754 | Provision of Insurance Brokerage Services. | N/A | 13 th March 2026 at 10:00am on 13 th Floor URA Tower Procurement Office. | Friday 27 th March 2026 at 10:00am on 13 th Floor URA Tower Procurement Office. |\n\nThe Bidding documents shall be inspected, issued and the bids shall be delivered at;\nProcurement & Disposal Division,\nUganda Revenue Authority Headquarters,\n13 th Floor URA Tower,\nP. O. Box 7279, Kampala.\nTelephone: 256 (0) 417 – 442155/6/7/8/9\nThe Bidding documents in English may be collected by interested bidders upon submission of a written application letter to the Assistant Commissioner Procurement & Disposal Division at the address in (2) above.\nBidders are advised to generate Bank Payment Registration Slips from the URA website www.ura.go.ug and make payment of a non-refundable fee of U GX 100,000 for each procurement to any bank authorized to receive Non-Tax Revenue fees on behalf of URA.\nThe detailed bid notice is available at the Entity’s website at www.ura.go.ug and at www.ppda.go.ug\nThe procurements by Uganda Revenue Authority (URA) are regulated by the Public Procurement and Disposal of Public Assets Authority.\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "a6d158e8d94f701a",
+  "raw_sha256": "27e767fd70488abbb7aade50ed2d4e3dd937632d73d23e62074a168032618bda",
+  "timestamp": "2026-12-04T05:28:20Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-03-13",
+  "modified_at": "2026-03-13",
+  "date_source": "meta",
+  "section": "Biddings, News, Opportunities Updates, Procurement Announcements, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "Procurement Reference Number",
+        "Subject of the Procurement",
+        "Bid Security (UGX)",
+        "Pre-bid Meeting",
+        "Date of Bid Closing"
+      ],
+      "rows": [
+        [
+          "URA/CGO/NCON/25-26/01973",
+          "Provision of Hotel and Hospitality Services Under Framework Contract.",
+          "500,000",
+          "11 th March 2026 at 10:00am on 13 th Floor URA Tower Procurement Office.",
+          "Friday 27 th March 2026 at 10:00am on 13 th Floor URA Tower Procurement Office."
+        ],
+        [
+          "URA/CSD/CONS/25-26/01754",
+          "Provision of Insurance Brokerage Services.",
+          "N/A",
+          "13 th March 2026 at 10:00am on 13 th Floor URA Tower Procurement Office.",
+          "Friday 27 th March 2026 at 10:00am on 13 th Floor URA Tower Procurement Office."
+        ]
+      ],
+      "row_count": 2
+    }
+  ]
+}
