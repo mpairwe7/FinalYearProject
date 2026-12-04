@@ -1,0 +1,103 @@
+# ADR-0069: A curated procedure is an Agent Skills file that states no figure
+
+## Status
+
+Accepted, 2026-12-04.
+
+## Context and Problem Statement
+
+The assistant keeps twelve curated procedures in procedural memory. When a question satisfies a procedure's reviewed trigger, the procedure's steps reach the generation prompt as a "Procedure Outline" (`ChatModel._get_procedural_guidance_context`). G245 set the rule for that text: an outline carries procedure, not law, because the answer contract tells the model to cite what it is given.
+
+On the parent commit the procedures were Python literals in `memory/procedural.py`, and the rule was held by one test that looked for five known strings. Four things followed.
+
+- **Seven of the twelve procedures typed a figure.** Nine steps named a threshold, a rate, a deadline, a section number or a form code. Examples:
+  - "Explain single annual UGX 2,820,000 threshold across all pooled buildings and 12% individual rental tax"
+  - "Check 45-day statutory window under Section 24 TPCA"
+  - "Verify UGX 2,000,000 FY2026-27 30-day threshold and compute 5% refund of embedded 18% VAT"
+
+  The outline ends by telling the model to take figures from the retrieved passages, never from the outline. The outline then gave it figures. A rate changes on 1 July. A string in a prompt does not.
+- **Two steps disagreed with their own tool.** Each tool was called with its procedure's example arguments on 2026-12-04. `resolve_mda_ntr_payment` does not return "DT-3008" for a payment that is not reflecting. The tool gives that form only for a wrong-head or expired PRN. `resolve_efris_and_account_recovery` does not return "18%".
+- **Two procedures named a tool that nothing serves.** The objection procedure listed `check_objection_validity` and the pooled rental procedure told the model to "Execute calculate_rental_pooled tool". The MCP client answers "Unknown tool" to both. The tools that do the work are `objection_requirements` and `calculate_rental_tax`. The PAYE example passed `monthly_salary`, which `calculate_paye` refuses: the argument is `monthly_gross`.
+- **Nothing stopped the next one.** A new procedure was a new literal, and no check read it.
+
+The four `ProceduralSkill` entries beside the procedures were stubs. The memory tool listed them and nothing ran them. Two of their descriptions typed a figure ("standard 18% VAT", "FY2026-27").
+
+The request behind this change was a skills layer in the current standard. Agent Skills is that standard: a folder with a `SKILL.md` file, YAML frontmatter with a required `name` and `description`, and Markdown instructions. Anthropic gave the standard to the Agentic AI Foundation, under the Linux Foundation, on 2026-10-22. The specification has no version number and no normative change in 2026. Its guide for agent builders says that built-in skills "can be packaged as static assets within the agent's deployment artifact", which is what an assistant with no filesystem tool needs.
+
+## Considered Options
+
+1. Keep the literals and add a check for figures.
+2. Skill folders, with each trigger written inside its skill file.
+3. Skill folders, with each trigger kept in code.
+4. Skill folders, with the model choosing a skill from a catalog of descriptions. This is the standard's usual activation.
+
+## Decision Outcome
+
+Option 3.
+
+- **One procedure is one folder.** `App/backend/app/memory/skills/<name>/` holds `SKILL.md` and `evals/trigger-queries.json`, and nothing else. `memory/skill_catalog.py` parses the folders at import, and `procedural.py` builds the curated exemplars and the skill listing from what it parsed. The `_template/` folder is the starting point for a new procedure and is never loaded. See [How to add a procedure skill](../runbooks/add-a-procedure-skill.md).
+- **The validator holds the standard's rules.** `name` is 1 to 64 characters of `a-z`, `0-9` and hyphens and equals the folder name. `description` is 1 to 1024 characters. `metadata` maps strings to strings. An unknown frontmatter key is refused. The file stays under 500 lines.
+- **The validator holds four rules of this assistant.**
+  - **No number.** The description, the title, every step and the notes state no number. A threshold, a rate, a deadline, a section number or a form code comes from the tool result or the retrieved passages. The example question is exempt, because it is a taxpayer's own words.
+  - **No link.** A document that a skill points at becomes part of the skill's instructions (OWASP Agentic Skills Top 10, AST05).
+  - **No other file.** A skill folder has no `scripts/`, `references/` or `assets/`. A study of 31,132 public skills found that skills with scripts were 2.12 times more likely to hold a vulnerability.
+  - **No `allowed-tools`.** The standard defines that field as tools "pre-approved to run". Here a tool's risk tier decides what runs (ADR-0022), and a skill never approves a tool.
+- **The trigger stays in code.** `procedural._CURATED_TRIGGERS` still decides which question gets which procedure, and this change does not edit it. A trigger is a regex over chat text. CodeQL checks a regex only in source (ADR-0057), so a regex in a data file would leave that check.
+- **Every skill carries its trigger queries.** `evals/trigger-queries.json` lists questions that must get the procedure and near misses that must not, in the shape the standard's guide uses. The gate runs them on every change.
+- **The nine steps are reworded.** Each now points at the tool result or the passages. For example, "Explain that one annual threshold applies across all pooled buildings, with the threshold and the rental tax the tool returns".
+- **Every skill names a tool that exists.** The objection procedure names `objection_requirements`. The pooled rental procedure names `calculate_rental_tax` and runs it on the pooled gross rent, as the scenario planner already does. The PAYE example passes `monthly_gross`. The gate asks the MCP client for each name, accepts a guided workflow in `workflows/flows/` as well, and calls each tool with its example arguments.
+- **The stubs are removed.** The listing shows the twelve procedures. `calc_withholding` and `lookup_rate` had no procedure behind them and are not replaced.
+
+Option 1 fixes the figures and leaves the procedures where only a programmer reads them. Option 2 hides the regexes from CodeQL. Option 4 is refused because G245 measured what a loose match costs. The old rule, any two shared words, put a procedure in 82% of FAQ prompts, and about 19 in 20 of those were the wrong procedure. The reviewed triggers offer a procedure to 3% of FAQ questions. A small generation model choosing from twelve descriptions has no such measurement behind it.
+
+This change deliberately does not do four things.
+
+- It adds no procedure beyond the twelve. A new outline changes answers and needs its own evidence.
+- It installs no skill at runtime. Skills ship in the image and change through a pull request.
+- It offers no self-generated skill to a prompt. A recorded trajectory stays unreviewed memory (OWASP ASI06).
+- It adds no dependency. The reference validator `skills-ref` says it is "intended for demonstration purposes only".
+
+## Consequences
+
+- A person who knows the procedure can read and correct it without reading Python. Adding one still needs a trigger in code, which a reviewer sees.
+- For the seven reworded procedures the model no longer reads a figure in its outline, and for two of them the outline now names a tool the model can call. The figure reaches the answer from the tool result, the verified facts or a passage, where the figure lock can check it. On a turn where none of those carries the figure, the answer does not state it.
+- The memory tool's listing changes: twelve procedures replace four stubs. An exemplar no longer carries the typed strings `statutory_deadline` and "18% VAT" in its demonstration turn.
+- The files follow the standard, so another runtime that reads Agent Skills can read them. The triggers do not travel with them.
+- The no-number rule is blunt. A step cannot say "three working days" even when that is procedure. The author writes the step so that the figure comes from a source.
+- A bad skill file costs one procedure, not the memory service: the loader logs it and leaves it out. CI is where a bad file fails.
+
+## Confirmation
+
+- `App/tests/agents/test_skill_catalog.py` (65 tests) is the gate:
+  - the catalog refuses nothing and holds the twelve procedures
+  - every trigger has a skill, and every skill has a trigger
+  - each skill's trigger queries get that skill, and its near misses do not
+  - no description, step or note carries an injection (`scan_retrieved_text`)
+  - each rendered outline is the skill's steps and states no number
+  - every tool a skill names is served, and its example arguments run
+  - the template parses once filled, and is never loaded
+  - a wrong name, a missing description, an unknown key, one step, a figure, a link, a `scripts/` folder, `allowed-tools`, malformed arguments and a duplicate id are each refused
+  - the root `.dockerignore` keeps the files in the image
+- Which question gets which procedure is the same on both commits. Over the 1,113 distinct FAQ questions, 35 get a procedure on the parent and 35 on this change, each the same one. The 12 example questions and the 72 trigger queries agree too. The triggers were not edited.
+- `App/tests/agents/test_procedural_memory_safety.py` (39 tests) passes unchanged.
+
+Sources, read on 2026-12-04. "Direct" means this change's author fetched the page. "Research pass" means a delegated reader opened the page in the same session and quoted it.
+
+| Claim | Source | Source date | Read by |
+| --- | --- | --- | --- |
+| Frontmatter fields, limits, folder layout, the 500-line guidance | https://agentskills.io/specification | Source file last committed 2026-08-04; no version number | Research pass |
+| Built-in skills as static assets; catalog and activation guidance | https://agentskills.io/client-implementation/adding-skills-support | 2026-03-10 | Research pass |
+| Trigger queries: about 20, near misses, a train and validation split | https://agentskills.io/skill-creation/optimizing-descriptions | 2026-04-19 | Research pass |
+| `skills-ref` is for demonstration only | `skills-ref/README.md` in https://github.com/agentskills/agentskills | 2026-08-03 | Research pass |
+| The standard moved to the Agentic AI Foundation | https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation | 2026-10-22; `GOVERNANCE.md` adopted 2026-11-04 | Research pass |
+| 26.1% of 31,132 skills hold a vulnerability; 2.12 times with scripts | https://arxiv.org/abs/2601.10338 | 2026-01-15 | Research pass |
+| A skill file "is not passive documentation but operational text" | https://arxiv.org/abs/2605.11418 | 2026-05-12 | Research pass |
+| OWASP Agentic Skills Top 10, AST05 (incubator project, version 1.0-2026) | https://owasp.org/www-project-agentic-skills-top-10/ | Whitepaper V1, 2026-08-11 | Research pass |
+| Curated skills raise the average pass rate by 16.6 points | https://arxiv.org/abs/2602.12670 | v4, 2026-06-14 | Direct |
+| `*.md` in `.dockerignore` matches the context root only | https://docs.docker.com/build/concepts/context/ | No date shown | Direct |
+
+Not verified:
+
+- The standard's reference validator, `skills-ref`, has not been run on these folders. `parse_skill` holds the specification's rules, and its refusal tests hold `parse_skill`.
+- No runtime other than this one has read these files.
+- The mitigations listed under each item of the OWASP Top 10 for Agentic Applications. That document was not opened.

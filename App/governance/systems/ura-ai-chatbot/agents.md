@@ -13,7 +13,7 @@ registry's; a deployment can set others.
 | --- | --- | --- | --- |
 | Supervisor | `agents/supervisor.py`, with locale tables in `agents/patterns/` | Routes each turn: `rag`, `tools`, `tax_specialist`, `customs_specialist`, `clarify`, `escalate`, `greet` or `blocked` | `agentic_mode` (on) |
 | Tiebreak | `agents/tiebreak.py` | Asks a model for a second opinion when the supervisor's rules are unsure | `supervisor_llm_tiebreak` (off) |
-| Critic | `agents/critic.py` | Checks an answer before the taxpayer reads it: unverified figures are removed, and a revision has a budget | `evaluator_optimizer` (off) |
+| Critic | `agents/critic.py` | Checks an answer before the taxpayer reads it: unverified figures are removed, and a revision has a budget. The recomputation passes an answer only on a figure the calculator derived, never on the taxpayer's own amount (G721); `agents/eval_critic.py` measures it | `evaluator_optimizer` (off) |
 | Loop control | `agents/loop_control.py` | Budgets, thrash suppression and context compaction for the agent loop | With the loop |
 
 Each role's prompt is in the [system prompt register](system_prompts.md).

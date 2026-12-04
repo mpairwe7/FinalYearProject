@@ -219,7 +219,16 @@ Evaluated across 16 Ugandan tax heads (`paye`, `vat`, `withholding`, `rental`, `
    held until checked (`stream_figure_hold`, on). The lock enforces on the reasoning tier
    and under `evaluator_optimizer`. On other tiers it only measures, so a figure that does
    not contradict a passage can still be shown (G360). Number words in Ugandan languages are
-   not held (G364). When every model tier fails, or a graph draft is not supported by its
+   not held (G364). The money check recomputes a calculation answer and passes it only on a figure
+   the calculator derived. It used to pass a match with the taxpayer's own amount, which
+   every calculator result repeats. On a turn with no passages, verified facts or tool
+   outputs the lock does not run, so a wrong figure beside the restated amount was accepted
+   and recorded as verified. The lock already covered turns with sources, except where its
+   sum, difference and twelfth expansion matched a wrong figure by chance: 3 of 28 such
+   answers beside the calculator's own output in the harness (G721, ADR-0070).
+   `python -m app.agents.eval_critic` measures the check over 14 questions covering every
+   calculator the planner reaches. Any derived field still verifies an answer, so an answer
+   that states the wrong one of two calculated figures as the headline passes (G722). When every model tier fails, or a graph draft is not supported by its
    passages, the reply is the closest passage found, labelled as a fallback. That can be web
    commentary if nothing official was found (G369). See [ADR-0022](../../../docs/adr/0022-control-integrity-turn-accounting-and-verified-release.md).
 9. **What the screen claims (2026-11-13)**: the web chat's badges follow the answer

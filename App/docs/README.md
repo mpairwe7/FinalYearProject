@@ -34,6 +34,7 @@ Complete documentation for the URA Chatbot MLOps project.
 | [Load Tests](../tests/load/k6-chat-slo.js) | k6 SLO validation (p95 latency, error rate) — **not in CI**; see measured envelope |
 | [Capacity envelope (2026-08-19)](./traceability/capacity-envelope-2026-08-19.md) | Measured p50/p95/p99, Qdrant FAQ JSONL seed, GPU + API limits |
 | [Capacity / SLO runbook](runbooks/capacity-slo.md) | Operator headroom, seed commands, SLO split |
+| [Add a curated procedure](runbooks/add-a-procedure-skill.md) | Add or change a procedural-memory skill: copy the template, fill it with no figure and no link, add the trigger and its trigger queries, run the gate (ADR-0069) |
 | [Corpus coverage runbook](runbooks/corpus-coverage.md) | Curated taxpayer question bank, per-domain coverage floors, corpus/api/voice modes, URA sign-off |
 | [SALT speech backends runbook](runbooks/salt-speech-backends.md) | Sunbird SALT ASR (on by default) + TTS (opt-in) — verified language tokens, speaker ids, checkout recipe |
 | [Chat voice mode live check](runbooks/chat-voice-mode-live-check.md) | One spoken turn through the voice dock against real ASR, LLM and TTS: the phases in order, the probe (`App/scripts/probe_voice_mode.mjs`), measured timings, teardown (ADR-0016) |

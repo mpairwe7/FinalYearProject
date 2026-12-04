@@ -16,7 +16,7 @@ it keeps it, and who can read it. The code is in
 | Semantic | Facts about the taxpayer, each with provenance, confidence and decay (`semantic.py`) | The application database | `SEMANTIC_TTL_DAYS`, 365 days | The taxpayer, with `personalization` consent |
 | Database snapshot | A gzipped SQL dump of the whole analytics database, so it survives a restart (`db/snapshot.py`, ADR-0063) | The `DB_SNAPSHOT_TARGET` destination: a private HF bucket, or a `file://` directory, owner-readable only | Only the latest dump; each export deletes the previous one | The API at startup, to restore; operators through the [runbook](../../../docs/runbooks/database-snapshots.md) |
 | Resolution ledger | Multi-step goals carried across calls, chat and officers (`resolution_ledger.py`) | Shared working memory | `RESOLUTION_CASE_TTL_HOURS`, 168 hours | The taxpayer, with `personalization` consent and a confident transcript |
-| Procedural | Workflows, skills, policy rules and few-shot exemplars (`procedural.py`, ADR-0012) | In process, seeded from code | Until the process restarts | The assistant; no consent check |
+| Procedural | Workflows, skills, policy rules and few-shot exemplars (`procedural.py`, ADR-0012); the twelve curated procedures are Agent Skills files (`memory/skills/`, `skill_catalog.py`, ADR-0069) that state no figure | In process, seeded from the skill files in the image | Until the process restarts | The assistant; no consent check |
 
 ## Controls
 
