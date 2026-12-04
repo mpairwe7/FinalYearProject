@@ -1,0 +1,26 @@
+[
+  {
+    "query": "I am renewing my KCCA trading license on IRAS with annual turnover of UGX 8,000,000.",
+    "should_trigger": true
+  },
+  {
+    "query": "Do I need a TIN before applying for a trading licence?",
+    "should_trigger": true
+  },
+  {
+    "query": "I am registering my shop with KCCA, what taxes apply?",
+    "should_trigger": true
+  },
+  {
+    "query": "What is presumptive tax?",
+    "should_trigger": false
+  },
+  {
+    "query": "What licences does URA issue?",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I renew my driving licence?",
+    "should_trigger": false
+  }
+]

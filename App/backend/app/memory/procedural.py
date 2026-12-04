@@ -11,6 +11,11 @@ so a section number written here would be quoted to taxpayers as statute.
 Statutory citations come from retrieved passages and tool results, which carry
 their own sources (G245).
 
+The curated exemplars are the Agent Skills files under ``skills/``, read by
+:mod:`.skill_catalog`, which refuses a number or a link in any text a model
+reads (ADR-0069). Seven of the twelve procedures typed a figure into the
+outline before they moved there (G720).
+
 Only curated exemplars, matched by their reviewed triggers
 (``_CURATED_TRIGGERS``), are offered to a natural-language query. A dynamic or
 imported trajectory is unreviewed memory (OWASP ASI06): it is validated,
@@ -30,6 +35,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .skill_catalog import MAX_PLAN_STEPS as _MAX_PLAN_STEPS
+from .skill_catalog import MAX_STEP_CHARS as _MAX_STEP_CHARS
+from .skill_catalog import TOOL_NAME_RE as _TOOL_NAME_RE
+from .skill_catalog import SkillFile, load_catalog
+
 logger = logging.getLogger(__name__)
 
 #: Dynamic (recorded or imported) exemplars kept at most; the oldest goes first.
@@ -37,9 +47,6 @@ MAX_DYNAMIC_EXEMPLARS = 500
 #: Rows read from one JSONL import at most.
 MAX_IMPORT_ROWS = 5000
 _MAX_QUERY_CHARS = 2000
-_MAX_PLAN_STEPS = 12
-_MAX_STEP_CHARS = 300
-_TOOL_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 #: Words that carry no topic; dropped before ranking so "how do I" matches nothing.
 _STOPWORDS = frozenset(
     """
@@ -111,195 +118,25 @@ class TrajectoryExemplar:
         }
 
 
-# Curated foundational procedural exemplars for statutory tax operations
-_DEFAULT_EXEMPLARS: list[TrajectoryExemplar] = [
-    TrajectoryExemplar(
-        exemplar_id="ex-paye-calc-01",
-        intent="calculate_paye",
-        domain="domestic_tax",
-        user_query="Calculate PAYE on 3,000,000 UGX monthly salary",
-        plan=["Extract gross salary", "Execute calculate_paye tool", "Format structured tax bands"],
-        tool_sequence=["calculate_paye"],
+def _exemplar(skill: SkillFile) -> TrajectoryExemplar:
+    demonstration: dict[str, Any] = {"tool_args": dict(skill.example_args)} if skill.example_args else {}
+    if skill.notes:
+        demonstration["notes"] = skill.notes
+    return TrajectoryExemplar(
+        exemplar_id=skill.exemplar_id,
+        intent=skill.intent,
+        domain=skill.domain,
+        user_query=skill.example,
+        plan=list(skill.steps),
+        tool_sequence=list(skill.tools),
         faithfulness_score=1.0,
-        demonstration_turn={
-            "tool_args": {"monthly_salary": 3000000},
-            "output_format": "Table + bottom-line net take-home pay",
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-vat-calc-02",
-        intent="calculate_vat",
-        domain="domestic_tax",
-        user_query="What is the VAT on 50,000,000 UGX?",
-        plan=["Extract net amount", "Execute calculate_vat tool", "Quote Value Added Tax Act citation"],
-        tool_sequence=["calculate_vat"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "tool_args": {"amount": 50000000},
-            "output_format": "Net + 18% VAT + Gross inclusive amount",
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-tin-reg-03",
-        intent="tin_registration",
-        domain="compliance",
-        user_query="How do I get an individual TIN online?",
-        plan=["Identify taxpayer type (individual vs organisation)", "Provide portal destination link", "List statutory requirements (NIN/ID)"],
-        tool_sequence=["tin_procedure_help"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "action": "Online guided registration via URA e-Services portal",
-            "required_docs": ["National ID / NIN", "Valid mobile number", "Email address"],
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-vat-return-04",
-        intent="vat_return_filing",
-        domain="compliance",
-        user_query="How do I file my monthly VAT return on the portal and what is the deadline?",
-        plan=["Verify VAT registration status", "Direct to URA portal e-Services return filing", "State 15th statutory monthly deadline"],
-        tool_sequence=["return_filing"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "action": "Online VAT return submission on portal.ura.go.ug",
-            "statutory_deadline": "15th day of the month following the tax period",
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-tax-objection-05",
-        intent="tax_objection",
-        domain="compliance",
-        user_query="How do I lodge an objection against an assessment and what is the deadline?",
-        plan=["Identify notice of assessment date", "Check 45-day statutory window under Section 24 TPCA", "Advise lodging objection on portal with supporting grounds"],
-        tool_sequence=["check_objection_validity"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "action": "Portal e-Services > Objections and Appeals > Object to a Tax Assessment",
-            "statutory_deadline": "45 days from service of assessment notice",
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-mda-ntr-06",
-        intent="resolve_mda_ntr_payment",
-        domain="mda_ntr",
-        user_query="I paid for my driving permit PRN on Mobile Money, but the UDLS portal still says unpaid.",
-        plan=[
-            "Identify MDA service (MoWT / UDLS driving permit) and PRN state",
-            "Execute resolve_mda_ntr_payment tool",
-            "Explain 3-hop PRN settlement (Bank/MoMo -> URA e-Tax Ledger -> MDA webhook) and Form DT-3008 refund rule",
-        ],
-        tool_sequence=["resolve_mda_ntr_payment"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "tool_args": {"service_type": "mowt_driving_permit", "prn_status": "paid_not_reflecting_at_mda"},
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-life-event-07",
-        intent="assess_life_event_tax_onboarding",
-        domain="onboarding",
-        user_query="I am renewing my KCCA trading license on IRAS with annual turnover of UGX 8,000,000.",
-        plan=[
-            "Identify life event (KCCA/IRAS trading license) and turnover (UGX 8,000,000)",
-            "Execute assess_life_event_tax_onboarding tool",
-            "Disclose 0% (UGX 0) Presumptive Tax below UGX 10,000,000 and NIRA NIN pre-flight name-order check",
-        ],
-        tool_sequence=["assess_life_event_tax_onboarding"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "tool_args": {"life_event": "kcca_iras_trading_license", "annual_turnover_ugx": 8_000_000.0},
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-b2g-uesw-08",
-        intent="evaluate_b2g_and_uesw_clearance",
-        domain="customs",
-        user_query="We won a PPDA e-GP government contract worth UGX 50,000,000; what TCC, EFRIS, and IFMS WHT rules apply?",
-        plan=[
-            "Identify B2G PPDA e-GP / MoFPED IFMS contract value",
-            "Execute evaluate_b2g_and_uesw_clearance tool",
-            "Compute 6% WHT above UGX 1,000,000 and state mandatory TCC + EFRIS e-invoice FDN requirements",
-        ],
-        tool_sequence=["evaluate_b2g_and_uesw_clearance"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "tool_args": {"clearance_domain": "ppda_egp_tcc_and_ifms_wht", "amount_ugx": 50_000_000.0},
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-nil-shield-09",
-        intent="build_new_taxpayer_compliance_shield",
-        domain="onboarding",
-        user_query="I registered a new company TIN 3 months ago and have made zero sales so far. Do I need to file returns?",
-        plan=[
-            "Identify new company with zero sales and unfiled months",
-            "Execute build_new_taxpayer_compliance_shield tool",
-            "Warn of the late-filing penalty the tool returns and provide the nil-return filing steps",
-        ],
-        tool_sequence=["build_new_taxpayer_compliance_shield"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "tool_args": {"taxpayer_profile": "new_company_zero_sales", "unfiled_months": 3},
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-voluntary-disclosure-10",
-        intent="simulate_tax_relief_and_instalments",
-        domain="compliance",
-        user_query="I have UGX 10,000,000 in unpaid tax from 4 months ago before any audit notice. How do I waive penalties and pay in 6 instalments?",
-        plan=[
-            "Extract unpaid principal tax, months overdue, pre-audit status, and instalment months",
-            "Execute simulate_tax_relief_and_instalments tool",
-            "Compare the penalty and interest exposure with the voluntary-disclosure relief and instalment schedule the tool returns",
-        ],
-        tool_sequence=["simulate_tax_relief_and_instalments"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "tool_args": {
-                "principal_tax_ugx": 10_000_000.0,
-                "months_late": 4,
-                "voluntary_before_audit_notice": True,
-                "instalment_months": 6,
-            },
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-efris-refund-11",
-        intent="resolve_efris_and_account_recovery",
-        domain="domestic_tax",
-        user_query="How does the 5% VAT refund for final consumers who demand EFRIS e-receipts work on UGX 2,360,000 of purchases?",
-        plan=[
-            "Identify EFRIS 5% consumer e-receipt refund scenario and 30-day purchase total",
-            "Execute resolve_efris_and_account_recovery tool",
-            "Verify UGX 2,000,000 FY2026-27 30-day threshold and compute 5% refund of embedded 18% VAT",
-        ],
-        tool_sequence=["resolve_efris_and_account_recovery"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "tool_args": {
-                "scenario": "efris_free_channel_and_5pct_refund",
-                "thirty_day_ereceipt_purchases_ugx": 2_360_000.0,
-            },
-        },
-    ),
-    TrajectoryExemplar(
-        exemplar_id="ex-rental-pooled-12",
-        intent="calculate_rental_pooled",
-        domain="domestic_tax",
-        user_query="I am an individual landlord with three rental buildings in Wakiso, each bringing in UGX 20,000,000 a year.",
-        plan=[
-            "Identify multi-building individual landlord rental scenario",
-            "Execute calculate_rental_pooled tool",
-            "Explain single annual UGX 2,820,000 threshold across all pooled buildings and 12% individual rental tax",
-        ],
-        tool_sequence=["calculate_rental_pooled"],
-        faithfulness_score=1.0,
-        demonstration_turn={
-            "tool_args": {"entity_type": "individual", "building_rents": [20_000_000.0, 20_000_000.0, 20_000_000.0]},
-        },
-    ),
-]
+        demonstration_turn=demonstration,
+    )
 
+
+#: The curated procedures: the Agent Skills files under ``skills/`` (ADR-0069).
+_CATALOG, _ = load_catalog()
+_DEFAULT_EXEMPLARS: list[TrajectoryExemplar] = [_exemplar(skill) for skill in _CATALOG]
 _CURATED_BY_ID: dict[str, TrajectoryExemplar] = {ex.exemplar_id: ex for ex in _DEFAULT_EXEMPLARS}
 
 
@@ -310,8 +147,9 @@ def _trigger(*require: str, exclude: tuple[str, ...] = ()) -> tuple[tuple[re.Pat
     )
 
 
-#: Reviewed natural-language triggers for the curated exemplars, most specific
-#: first. Every ``require`` pattern must match and no ``exclude`` pattern may.
+#: Reviewed natural-language triggers for the curated exemplars, keyed by each
+#: skill's ``ura-id`` and kept here, where CodeQL reads the regexes (ADR-0057),
+#: most specific first. Every ``require`` pattern must match and no ``exclude`` pattern may.
 #: Reviewed against every question in the FAQ corpus (G245): they fire on 3%
 #: of them, each on its own procedure. The rule they replace (any two shared
 #: words) fired on 82% and offered a different procedure about 19 times in 20.
@@ -391,39 +229,10 @@ class ProceduralMemory:
         self._init_defaults()
 
     def _init_defaults(self) -> None:
-        # Register core calculation & statutory skills
-        self.register_skill(
-            ProceduralSkill(
-                skill_id="calc_vat",
-                name="Value Added Tax Calculator",
-                description="Calculates standard 18% VAT and inclusive/exclusive amounts",
-                domain="domestic_tax",
+        for skill in _CATALOG:
+            self.register_skill(
+                ProceduralSkill(skill_id=skill.name, name=skill.title, description=skill.description, domain=skill.domain)
             )
-        )
-        self.register_skill(
-            ProceduralSkill(
-                skill_id="calc_paye",
-                name="PAYE Employment Income Calculator",
-                description="Calculates progressive statutory PAYE brackets and take-home pay",
-                domain="domestic_tax",
-            )
-        )
-        self.register_skill(
-            ProceduralSkill(
-                skill_id="calc_withholding",
-                name="Withholding Tax Calculator",
-                description="Computes applicable WHT on professional services and supplies",
-                domain="domestic_tax",
-            )
-        )
-        self.register_skill(
-            ProceduralSkill(
-                skill_id="lookup_rate",
-                name="Statutory Rate Lookup",
-                description="Retrieves official FY2026-27 statutory tax and duty rates",
-                domain="domestic_tax",
-            )
-        )
         for ex in _DEFAULT_EXEMPLARS:
             self.register_exemplar(ex)
 

@@ -1,0 +1,26 @@
+[
+  {
+    "query": "I registered a new company TIN 3 months ago and have made zero sales so far. Do I need to file returns?",
+    "should_trigger": true
+  },
+  {
+    "query": "New company, zero sales so far, do I file nil returns?",
+    "should_trigger": true
+  },
+  {
+    "query": "My business is dormant; do I still file returns?",
+    "should_trigger": true
+  },
+  {
+    "query": "How do I file a return?",
+    "should_trigger": false
+  },
+  {
+    "query": "What is a nil rated supply?",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I deregister a business that has closed?",
+    "should_trigger": false
+  }
+]

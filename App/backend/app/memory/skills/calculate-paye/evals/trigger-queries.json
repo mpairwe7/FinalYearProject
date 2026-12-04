@@ -1,0 +1,26 @@
+[
+  {
+    "query": "Calculate PAYE on 3,000,000 UGX monthly salary",
+    "should_trigger": true
+  },
+  {
+    "query": "How much PAYE is deducted from a salary of 2,500,000?",
+    "should_trigger": true
+  },
+  {
+    "query": "Compute PAYE for an employee earning UGX 1,200,000 a month",
+    "should_trigger": true
+  },
+  {
+    "query": "What is PAYE?",
+    "should_trigger": false
+  },
+  {
+    "query": "Who must register for PAYE?",
+    "should_trigger": false
+  },
+  {
+    "query": "When is the PAYE return due?",
+    "should_trigger": false
+  }
+]

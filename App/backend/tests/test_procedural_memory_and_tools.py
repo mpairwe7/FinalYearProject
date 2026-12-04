@@ -24,11 +24,12 @@ class TestProceduralMemory(unittest.TestCase):
     def setUp(self) -> None:
         self.proc = ProceduralMemory()
 
-    def test_default_skills_registered(self) -> None:
-        skill = self.proc.get_skill("calc_vat")
+    def test_catalog_skills_registered(self) -> None:
+        skill = self.proc.get_skill("calculate-vat")
         self.assertIsNotNone(skill)
-        self.assertEqual(skill.name, "Value Added Tax Calculator")
+        self.assertEqual(skill.name, "VAT calculation")
         self.assertEqual(skill.domain, "domestic_tax")
+        self.assertIsNone(self.proc.get_skill("calc_vat"))
 
     def test_register_and_list_custom_skill(self) -> None:
         custom_skill = ProceduralSkill(

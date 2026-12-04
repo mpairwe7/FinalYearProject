@@ -1,0 +1,272 @@
+"""Curated procedures as Agent Skills files (ADR-0069).
+
+A curated procedure is one folder under ``skills/``: ``SKILL.md`` in the
+Agent Skills format and ``evals/trigger-queries.json``, the queries that
+should and should not get it. :mod:`.procedural` builds its curated
+exemplars from these files. Which question gets which procedure stays in
+``procedural._CURATED_TRIGGERS``, beside the code that runs the regexes
+(ADR-0057).
+
+A procedure carries procedure, not law (G245). Its steps reach every
+generation prompt, so the text a model reads states no number and links
+nowhere: figures, deadlines, section numbers and form codes come from the
+tool result or the retrieved passages (G720).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+logger = logging.getLogger(__name__)
+
+SKILLS_DIR = Path(__file__).with_name("skills")
+
+#: Limits on a procedure. :mod:`.procedural` holds recorded trajectories to the same ones.
+MAX_PLAN_STEPS = 12
+MAX_STEP_CHARS = 300
+TOOL_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
+
+_FRONTMATTER_KEYS = frozenset({"name", "description", "metadata", "license", "compatibility"})
+_NAME_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789-")
+_MAX_LINES = 500
+_SECTION_ORDERS = (["Steps", "Example"], ["Steps", "Example", "Notes"])
+_NO_NUMBER = (
+    "figures, deadlines, section numbers and form codes come from the tool result "
+    "or the retrieved passages"
+)
+
+
+class SkillError(ValueError):
+    """A skill folder that breaks a rule; names the folder and the rule."""
+
+    def __init__(self, folder: str, reason: str) -> None:
+        super().__init__(f"{folder}: {reason}")
+        self.folder = folder
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class SkillFile:
+    name: str
+    title: str
+    description: str
+    exemplar_id: str
+    domain: str
+    tools: tuple[str, ...]
+    steps: tuple[str, ...]
+    example: str
+    example_args: dict[str, Any]
+    notes: str
+
+    @property
+    def intent(self) -> str:
+        return self.name.replace("-", "_")
+
+
+def first_number(text: str) -> str:
+    """The first number *text* states, or ``""``.
+
+    A digit starts a number unless a letter, a digit or an underscore comes
+    right before it, so "B2G" and ``evaluate_b2g_and_uesw_clearance`` state none.
+    """
+    for i, ch in enumerate(text):
+        if ch.isdigit() and not (i and (text[i - 1].isalnum() or text[i - 1] == "_")):
+            end = i
+            while end < len(text) and not text[end].isspace():
+                end += 1
+            return text[i:end]
+    return ""
+
+
+def _links(line: str) -> bool:
+    stripped = line.lstrip()
+    return (
+        "http://" in line
+        or "https://" in line
+        or "](" in line
+        or (stripped.startswith("[") and "]:" in stripped)
+    )
+
+
+def parse_skill(folder: Path) -> SkillFile:
+    """Read and validate one skill folder; :class:`SkillError` names the rule it breaks."""
+    def refuse(reason: str) -> SkillError:
+        return SkillError(folder.name, reason)
+
+    try:
+        evals = folder / "evals"
+        layout_ok = sorted(p.name for p in folder.iterdir()) == ["SKILL.md", "evals"] and (
+            evals.is_dir() and [p.name for p in evals.iterdir()] == ["trigger-queries.json"]
+        )
+        if not layout_ok:
+            raise refuse(
+                "a skill folder holds SKILL.md and evals/trigger-queries.json and nothing else "
+                "(no scripts/, references/ or assets/)"
+            )
+        lines = (folder / "SKILL.md").read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise refuse(f"cannot be read: {exc}") from exc
+
+    if len(lines) >= _MAX_LINES:
+        raise refuse(f"SKILL.md must be under {_MAX_LINES} lines")
+    if any(_links(line) for line in lines):
+        raise refuse("SKILL.md links nowhere: a linked document becomes part of the instructions")
+
+    # -- frontmatter ----------------------------------------------------------
+    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), 0)
+    if not lines or lines[0].strip() != "---" or not end:
+        raise refuse("SKILL.md starts with YAML frontmatter between --- lines")
+    try:
+        meta = yaml.safe_load("\n".join(lines[1:end]))
+    except yaml.YAMLError as exc:
+        raise refuse(f"frontmatter is not valid YAML: {exc}") from exc
+    if not isinstance(meta, dict):
+        raise refuse("frontmatter must be a mapping")
+    if "allowed-tools" in meta:
+        raise refuse("allowed-tools is refused: a skill never approves a tool; the tool's own risk tier does (ADR-0022)")
+    unknown = sorted(str(key) for key in meta if key not in _FRONTMATTER_KEYS)
+    if unknown:
+        raise refuse(f"unknown frontmatter key: {', '.join(unknown)}")
+
+    name = meta.get("name")
+    if not (
+        isinstance(name, str) and 1 <= len(name) <= 64 and set(name) <= _NAME_CHARS
+        and not name.startswith("-") and not name.endswith("-") and "--" not in name
+    ):
+        raise refuse("name is 1 to 64 characters of a-z, 0-9 and -, with no leading, trailing or double hyphen")
+    if name != folder.name:
+        raise refuse(f"name {name!r} must equal the folder name")
+    description = meta.get("description")
+    if not isinstance(description, str) or not 1 <= len(description.strip()) <= 1024:
+        raise refuse("description is required, 1 to 1024 characters")
+    description = description.strip()
+    if "compatibility" in meta and not (
+        isinstance(meta["compatibility"], str) and 1 <= len(meta["compatibility"]) <= 500
+    ):
+        raise refuse("compatibility is 1 to 500 characters")
+    if not isinstance(meta.get("license", ""), str):
+        raise refuse("license is a string")
+    metadata = meta.get("metadata", {})
+    if not isinstance(metadata, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in metadata.items()
+    ):
+        raise refuse("metadata maps string keys to string values")
+
+    exemplar_id = metadata.get("ura-id", "")
+    slug, number = exemplar_id[3:-3], exemplar_id[-2:]
+    if not (
+        exemplar_id.startswith("ex-") and exemplar_id[-3:-2] == "-" and slug
+        and set(slug) <= _NAME_CHARS and number.isascii() and number.isdigit()
+    ):
+        raise refuse("metadata ura-id is shaped ex-<slug>-NN")
+    domain = metadata.get("ura-domain", "")
+    tools = tuple(metadata.get("ura-tools", "").split())
+    if not TOOL_NAME_RE.match(domain) or not tools or not all(TOOL_NAME_RE.match(t) for t in tools):
+        raise refuse("metadata ura-domain and every name in ura-tools are snake_case identifiers")
+    if not TOOL_NAME_RE.match(name.replace("-", "_")):
+        raise refuse("the name, with - as _, must be a snake_case intent")
+
+    # -- body -----------------------------------------------------------------
+    body = lines[end + 1 :]
+    starts = [i for i, line in enumerate(body) if line.strip()]
+    if not starts or not body[starts[0]].startswith("# "):
+        raise refuse("the body starts with a '# Title' line")
+    title = body[starts[0]][2:].strip()
+    sections: dict[str, list[str]] = {}
+    for line in body[starts[0] + 1 :]:
+        if line.startswith("#"):
+            heading = line[3:].strip() if line.startswith("## ") else line
+            if heading in sections:
+                raise refuse(f"section {line!r} appears twice")
+            sections[heading] = []
+        elif sections:
+            sections[list(sections)[-1]].append(line.strip())
+        elif line.strip():
+            raise refuse("nothing goes between the title and ## Steps")
+    if list(sections) not in _SECTION_ORDERS:
+        raise refuse("the body has ## Steps, ## Example and an optional ## Notes, in that order, and no other heading")
+
+    steps: list[str] = []
+    for line in filter(None, sections["Steps"]):
+        number_text, dot, step = line.partition(". ")
+        if not dot or number_text != str(len(steps) + 1) or not step.strip():
+            raise refuse(f"steps are a numbered list, 1. 2. 3., one step per line: {line!r}")
+        steps.append(step.strip())
+    if not 2 <= len(steps) <= MAX_PLAN_STEPS:
+        raise refuse(f"a procedure has 2 to {MAX_PLAN_STEPS} steps")
+    if any(len(step) > MAX_STEP_CHARS for step in steps):
+        raise refuse(f"a step is at most {MAX_STEP_CHARS} characters")
+
+    example_lines = list(filter(None, sections["Example"]))
+    if not example_lines:
+        raise refuse("## Example starts with the taxpayer's question")
+    example, fence = example_lines[0], example_lines[1:]
+    example_args: Any = {}
+    if fence:
+        if fence[0] != "```json" or fence[-1] != "```" or len(fence) < 3 or any(
+            line.startswith("```") for line in fence[1:-1]
+        ):
+            raise refuse("after the question, ## Example holds only a fenced json block of tool arguments")
+        try:
+            example_args = json.loads("\n".join(fence[1:-1]))
+        except json.JSONDecodeError as exc:
+            raise refuse(f"the tool arguments are not valid JSON: {exc}") from exc
+        if not isinstance(example_args, dict):
+            raise refuse("the tool arguments are a JSON object")
+    notes = " ".join(filter(None, sections.get("Notes", [])))
+
+    model_visible = [("description", description), ("title", title), ("notes", notes)]
+    model_visible += [(f"step {i}", step) for i, step in enumerate(steps, 1)]
+    for where, text in model_visible:
+        stated = first_number(text)
+        if stated:
+            raise refuse(f"the {where} states {stated!r}: {_NO_NUMBER}")
+
+    return SkillFile(
+        name=name,
+        title=title,
+        description=description,
+        exemplar_id=exemplar_id,
+        domain=domain,
+        tools=tools,
+        steps=tuple(steps),
+        example=example,
+        example_args=example_args,
+        notes=notes,
+    )
+
+
+def load_catalog(root: Path = SKILLS_DIR) -> tuple[tuple[SkillFile, ...], tuple[str, ...]]:
+    """The skills under *root* in ``ura-id`` order, and one message per folder refused.
+
+    Never raises. A refused folder is logged at error level and left out, so a
+    bad file costs one procedure and never the memory service; CI is where a
+    bad file fails (``App/tests/agents/test_skill_catalog.py``). A folder whose
+    name starts with ``_`` (the template) is never loaded.
+    """
+    skills: list[SkillFile] = []
+    refused: list[str] = []
+    try:
+        folders = sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith("_"))
+    except OSError as exc:
+        folders = []
+        refused.append(f"{root.name}: the skills directory cannot be read: {exc}")
+    for folder in folders:
+        try:
+            skills.append(parse_skill(folder))
+        except SkillError as exc:
+            refused.append(str(exc))
+    ids = Counter(skill.exemplar_id for skill in skills)
+    refused += [f"{s.name}: ura-id {s.exemplar_id} is not unique" for s in skills if ids[s.exemplar_id] > 1]
+    for message in refused:
+        logger.error("curated procedure refused: %s", message)
+    kept = sorted((s for s in skills if ids[s.exemplar_id] == 1), key=lambda s: (s.exemplar_id[-2:], s.name))
+    return tuple(kept), tuple(refused)

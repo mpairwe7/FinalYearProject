@@ -1,0 +1,26 @@
+[
+  {
+    "query": "How does the 5% VAT refund for final consumers who demand EFRIS e-receipts work on UGX 2,360,000 of purchases?",
+    "should_trigger": true
+  },
+  {
+    "query": "I lost my SIM card and cannot receive the OTP to log in",
+    "should_trigger": true
+  },
+  {
+    "query": "How do I claim the refund on my e-receipts?",
+    "should_trigger": true
+  },
+  {
+    "query": "What is EFRIS?",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I issue an e-receipt on EFRIS?",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I apply for a VAT refund?",
+    "should_trigger": false
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {"query": "<a question that should get this procedure>", "should_trigger": true},
+  {"query": "<a second one, phrased differently>", "should_trigger": true},
+  {"query": "<a third one>", "should_trigger": true},
+  {"query": "<a question on the same topic that asks for something else>", "should_trigger": false},
+  {"query": "<a second near miss>", "should_trigger": false},
+  {"query": "<a third near miss>", "should_trigger": false}
+]

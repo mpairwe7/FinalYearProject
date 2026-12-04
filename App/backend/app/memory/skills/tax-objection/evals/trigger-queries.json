@@ -1,0 +1,26 @@
+[
+  {
+    "query": "How do I lodge an objection against an assessment and what is the deadline?",
+    "should_trigger": true
+  },
+  {
+    "query": "How do I object to a tax assessment I disagree with?",
+    "should_trigger": true
+  },
+  {
+    "query": "Can I file an objection after the deadline has passed?",
+    "should_trigger": true
+  },
+  {
+    "query": "Can taxpayers monitor transactions and submit objections on the AEO ERM customs system?",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I lodge a customs objection under the EACCMA?",
+    "should_trigger": false
+  },
+  {
+    "query": "What is a tax assessment?",
+    "should_trigger": false
+  }
+]

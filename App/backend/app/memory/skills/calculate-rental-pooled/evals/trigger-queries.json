@@ -1,0 +1,26 @@
+[
+  {
+    "query": "I am an individual landlord with three rental buildings in Wakiso, each bringing in UGX 20,000,000 a year.",
+    "should_trigger": true
+  },
+  {
+    "query": "I own several rental buildings; how is rental tax worked out?",
+    "should_trigger": true
+  },
+  {
+    "query": "I am a landlord with houses in Kampala and Wakiso; how is my rental income taxed?",
+    "should_trigger": true
+  },
+  {
+    "query": "What is rental tax?",
+    "should_trigger": false
+  },
+  {
+    "query": "How is rental income from one house taxed?",
+    "should_trigger": false
+  },
+  {
+    "query": "When is the rental tax return due?",
+    "should_trigger": false
+  }
+]

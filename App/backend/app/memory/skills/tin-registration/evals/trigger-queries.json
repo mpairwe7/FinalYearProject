@@ -1,0 +1,26 @@
+[
+  {
+    "query": "How do I get an individual TIN online?",
+    "should_trigger": true
+  },
+  {
+    "query": "How do I apply for an instant TIN?",
+    "should_trigger": true
+  },
+  {
+    "query": "What do I need to register for a TIN as a company?",
+    "should_trigger": true
+  },
+  {
+    "query": "What is a TIN?",
+    "should_trigger": false
+  },
+  {
+    "query": "I forgot my TIN, how can I find it?",
+    "should_trigger": false
+  },
+  {
+    "query": "Can two businesses share one TIN?",
+    "should_trigger": false
+  }
+]

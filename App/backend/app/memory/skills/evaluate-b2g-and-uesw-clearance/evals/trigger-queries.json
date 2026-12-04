@@ -1,0 +1,26 @@
+[
+  {
+    "query": "We won a PPDA e-GP government contract worth UGX 50,000,000; what TCC, EFRIS, and IFMS WHT rules apply?",
+    "should_trigger": true
+  },
+  {
+    "query": "What tax clearance do I need to bid for a government contract?",
+    "should_trigger": true
+  },
+  {
+    "query": "Does IFMS deduct withholding tax on my invoice?",
+    "should_trigger": true
+  },
+  {
+    "query": "What is a tax clearance certificate?",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I apply for a tax clearance certificate?",
+    "should_trigger": false
+  },
+  {
+    "query": "Is withholding tax deducted on payments to suppliers?",
+    "should_trigger": false
+  }
+]
