@@ -78,6 +78,7 @@ def _schema(name: str = "calculate_vat", **declared: object) -> SimpleNamespace:
         "read_only": True,
         "destructive": False,
         "open_world": False,
+        "idempotent": True,
         "requires_confirmation": False,
         "required_scopes": (),
         "allowed_roles": (),

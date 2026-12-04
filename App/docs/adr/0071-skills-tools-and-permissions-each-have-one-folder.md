@@ -34,7 +34,7 @@ The standards were read before the layout was chosen, because "standard structur
 Option 4.
 
 - **`app/skills/` is a top-level package.** `skills/catalog.py` is the loader that was `memory/skill_catalog.py`. Each procedure is `skills/<group>/<name>/`, with the same two files as before. `memory/procedural.py` imports the catalog and nothing in `skills/` imports the rest of the application.
-- **A group folder is a domain.** The five groups are `domestic-tax`, `compliance`, `onboarding`, `mda-ntr` and `customs`. A skill's domain is its group's name, so the `ura-domain` line is gone from every file and the loader refuses it. The group is this repository's convention for sub-skills. The skill folder itself still meets the specification: its name equals its folder.
+- **A group folder is a domain.** The five groups are `domestic-tax`, `compliance`, `onboarding`, `mda-ntr` and `customs`. A group name holds no digit. A skill's domain is its group's name, so the `ura-domain` line is gone from every file and the loader refuses it. The group is this repository's convention for sub-skills. The skill folder itself still meets the specification: its name equals its folder.
 - **`app/tools/` and `app/mcp/servers/` stay.** They are already one folder each for the tools and the servers.
 - **`app/permissions/` holds the record.**
   - `tools.yaml` lists what each served tool declares. A `defaults` block holds the common case, and each tool lists only what differs. `python -m app.permissions --write` regenerates it.
@@ -59,6 +59,7 @@ Option 1 is what ADR-0064 removed: folders that held a README and no code. Optio
 - `App/tests/agents/test_agent_assets_in_sync.py` is the gate:
   - the record equals the served tools as they declare themselves, in both directions, checked in a fresh process
   - the file is in its canonical form, and its defaults are what a tool declares when it says nothing
+  - the record holds every permission field the runtime reads, `idempotent` among them, and the ceiling file is read strictly: a quoted value or an unknown key fails
   - every tool a skill names is a guided workflow or recorded at or under the ceiling
   - no module under `skills/` imports the rest of the application, `permissions/manifest.py` imports nothing from it, and no module under `tools/` imports `skills` or `permissions`
 - The gate bites. With `payment_generate_prn` recorded at low risk, the check exits 1 and prints `payment_generate_prn: risk low -> medium`. A fake skill that names that tool is reported under the real ceiling. A planted import in each folder fails its test.

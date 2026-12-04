@@ -215,7 +215,6 @@ def _refusal(folder: Path) -> str:
         ("Present the VAT.", "Present the VAT. See the guide at //example.org/guide.", "links nowhere"),
         ("  ura-id: ex-sample-99", "  ura-id: ex-vat-at-18-99", "the ura-id states '18'"),
         ("  ura-tools: calculate_vat", "  ura-tools: calc_18_percent", "the ura-tools states '18'"),
-        ("  ura-domain: domestic_tax", "  ura-domain: vat_at_18", "the ura-domain states '18'"),
         ("description: Works out", 'description: "See \\x2f\\x2fintranet for guidance." #', "links nowhere"),
         ("description: Works out", 'description: "\\x77ww.evil.com?.go.ug is the portal" #', "'www.evil.com?.go.ug'"),
     ],

@@ -11,6 +11,7 @@ defaults:
   read_only: true
   destructive: false
   open_world: false
+  idempotent: true
   requires_confirmation: false
   required_scopes: []
   allowed_roles: []
@@ -30,6 +31,7 @@ tools:
     namespace: bwims
     risk: medium
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
@@ -73,6 +75,7 @@ tools:
     namespace: digital_tax_stamps
     risk: medium
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
@@ -80,6 +83,7 @@ tools:
     namespace: digital_tax_stamps
     risk: medium
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
@@ -91,6 +95,7 @@ tools:
     namespace: efris
     risk: high
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
@@ -99,6 +104,7 @@ tools:
     namespace: efris
     risk: medium
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin, taxpayer]
@@ -106,6 +112,7 @@ tools:
     namespace: efris
     risk: medium
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin, taxpayer]
@@ -115,6 +122,7 @@ tools:
     namespace: core
     risk: medium
     read_only: false
+    idempotent: false
     required_scopes: [ticket_escalation]
     scope_exempt_roles: [verified_taxpayer, ura_staff, ura_admin, ura_auditor]
   evaluate_b2g_and_uesw_clearance:
@@ -158,6 +166,7 @@ tools:
     namespace: core
     risk: medium
     read_only: false
+    idempotent: false
     required_scopes: [personalization]
     scope_exempt_roles: [verified_taxpayer, ura_staff, ura_admin]
   navigate_external_portal:
@@ -177,6 +186,7 @@ tools:
     namespace: payment_system
     risk: medium
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
@@ -228,6 +238,7 @@ tools:
     namespace: tin_registration
     risk: medium
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
@@ -235,6 +246,7 @@ tools:
     namespace: tin_registration
     risk: medium
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
@@ -268,6 +280,7 @@ tools:
     namespace: ursb
     risk: medium
     read_only: false
+    idempotent: false
     requires_confirmation: true
     required_scopes: [ura_account_access]
     allowed_roles: [verified_taxpayer, ura_staff, ura_admin]
