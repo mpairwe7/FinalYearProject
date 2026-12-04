@@ -116,6 +116,11 @@ def _imports(path: Path) -> set[str]:
             base = package[: len(package) - node.level + 1] if node.level else []
             module = ".".join([*base, *(node.module.split(".") if node.module else [])])
             found |= {f"{module}.{alias.name}" for alias in node.names}
+        elif isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", "")) in (
+            "import_module", "__import__",
+        ):
+            # importlib.import_module("app.tools") is an import too.
+            found |= {a.value for a in node.args[:1] if isinstance(a, ast.Constant) and isinstance(a.value, str)}
     return found
 
 
@@ -165,3 +170,23 @@ def test_the_records_defaults_are_what_a_tool_declares_when_it_says_nothing() ->
 
     schema = ToolSchema(name="tool", description="says nothing about its permissions")
     assert manifest.snapshot([schema])["tool"] == {"namespace": schema.namespace, **manifest.DEFAULTS}
+
+
+def test_an_import_by_name_is_seen(tmp_path: Path) -> None:
+    module = APP / "skills" / "_probe_import_by_name.py"
+    module.write_text('import importlib\nimportlib.import_module("app.tools")\n', encoding="utf-8")
+    try:
+        assert "app.tools" in _imports(module)
+    finally:
+        module.unlink()
+
+
+def test_the_ceiling_is_read_strictly() -> None:
+    """A quoted 'false' is a non-empty string, and a misspelt key would fall back to a default."""
+    for ceiling in ({"guided_workflows": "false"}, {"read_only": "true"}, {"max_rsik": "critical"}):
+        with pytest.raises(ValueError):
+            manifest.over_ceiling({}, {}, ceiling, [])
+
+
+def test_the_record_holds_what_the_runtime_reads_to_overlap_calls() -> None:
+    assert "idempotent" in manifest.FIELDS

@@ -56,6 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     lines = drift + skills_over_ceiling(recorded)
     if drift:
         lines.append(f"tools.yaml is out of step with the served tools; review the lines above, then run: {WRITE_COMMAND}")
+    elif manifest.dump(recorded) != TOOLS_FILE.read_text(encoding="utf-8"):
+        # A reordered key or a quoted value loads the same and reads differently in a diff.
+        lines.append(f"tools.yaml is not in its canonical form; run: {WRITE_COMMAND}")
     sys.stdout.write("".join(f"{line}\n" for line in lines))
     return 1 if lines else 0
 

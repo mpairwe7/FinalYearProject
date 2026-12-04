@@ -57,7 +57,7 @@ _NO_NUMBER = (
     "figures, deadlines, section numbers and form codes come from the tool result "
     "or the retrieved passages"
 )
-_GROUP_RULE = "a group folder is named like a skill and states no numeral; with - as _ it is the domain"
+_GROUP_RULE = "a group folder is named like a skill and holds no digit; with - as _ it is the domain"
 _ROOT_EXTRAS = frozenset({"_template", "__pycache__"})
 
 
@@ -134,10 +134,10 @@ def _strings(value: Any) -> Iterable[str]:
 
 
 def _is_group(name: str) -> bool:
-    """The skill-name rule, no numeral, and with - as _ a snake_case domain."""
+    """The skill-name rule, no digit at all, and with - as _ a snake_case domain."""
     return (
         set(name) <= _NAME_CHARS and not name.endswith("-") and "--" not in name
-        and not first_number(name.replace("-", " ")) and bool(TOOL_NAME_RE.match(name.replace("-", "_")))
+        and not any(ch.isdigit() for ch in name) and bool(TOOL_NAME_RE.match(name.replace("-", "_")))
     )
 
 

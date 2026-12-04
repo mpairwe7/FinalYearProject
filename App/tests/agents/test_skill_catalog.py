@@ -335,8 +335,8 @@ def test_anything_out_of_place_is_refused_and_the_rest_load(tmp_path: Path) -> N
     assert [(s.name, s.domain) for s in kept] == [("calculate-vat", "domestic_tax")]
     reasons = dict(m.split(": ", 1) for m in refused)
     assert sorted(reasons) == ["Customs", "README.md", "domestic-tax/notes.md", "vat-18"]
-    assert "states no numeral" in reasons["vat-18"]
-    assert "states no numeral" in reasons["Customs"]
+    assert "holds no digit" in reasons["vat-18"]
+    assert "holds no digit" in reasons["Customs"]
     assert "only group folders" in reasons["README.md"]
     assert "only skill folders" in reasons["domestic-tax/notes.md"]
 

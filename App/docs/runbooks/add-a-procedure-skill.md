@@ -28,7 +28,7 @@ folders when the service starts.
 ## Add a procedure
 
 1. Pick the group folder for the procedure's domain. A new group needs a reason: its
-   name follows the skill-name rule, states no numeral, and with `-` as `_` becomes
+   name follows the skill-name rule, holds no digit, and with `-` as `_` becomes
    the domain of every procedure in it. Copy the template into the group. The folder
    name is the skill's `name`: lowercase letters, digits and single hyphens, unique
    across groups.

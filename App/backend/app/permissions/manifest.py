@@ -24,6 +24,8 @@ FIELDS = (
     "read_only",
     "destructive",
     "open_world",
+    # Read at runtime: the generator runs two calls at once only when both are idempotent.
+    "idempotent",
     "requires_confirmation",
     "required_scopes",
     "allowed_roles",
@@ -37,6 +39,7 @@ DEFAULTS: dict[str, Any] = {
     "read_only": True,
     "destructive": False,
     "open_world": False,
+    "idempotent": True,
     "requires_confirmation": False,
     "required_scopes": [],
     "allowed_roles": [],
@@ -132,6 +135,13 @@ def over_ceiling(
     reads as the strict value, and a ``max_risk`` outside :data:`RISK_ORDER`
     raises ``ValueError``.
     """
+    unknown = sorted(set(ceiling) - {"max_risk", "read_only", "guided_workflows"})
+    if unknown:
+        raise ValueError(f"the ceiling holds an unknown key: {', '.join(map(str, unknown))}")
+    for key in ("read_only", "guided_workflows"):
+        # A quoted 'false' is a non-empty string, which reads as true.
+        if not isinstance(ceiling.get(key, False), bool):
+            raise ValueError(f"the ceiling's {key} is true or false")
     limit = RISK_ORDER.index(ceiling.get("max_risk", "low"))
     read_only = ceiling.get("read_only", True)
     allowed_workflows = set(workflows) if ceiling.get("guided_workflows", False) else set()
