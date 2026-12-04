@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.107.1",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "livekit-client": "^2.24.0",
     "mermaid": "^11.17.2",
     "next": "16.4.6",

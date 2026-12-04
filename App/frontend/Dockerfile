@@ -54,7 +54,10 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # Security updates, strip unused build tools (npm/yarn/corepack) to eliminate CVEs in bundled CLI deps, and create non-root user
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && \
+# zlib1g (CVE-2026-85091) and libzstd1 (CVE-2026-124851): naming a package changes this layer, so a cached copy built before its fix is not reused.
+RUN apt-get update && apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 && \
+    rm -rf /var/lib/apt/lists/* && \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack && \
     groupadd --gid 10001 appuser && \
     useradd --uid 10001 --gid appuser --create-home --shell /usr/sbin/nologin appuser
