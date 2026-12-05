@@ -321,9 +321,20 @@ def test_signatures_are_verified_against_this_repository_only():
     for deploy_job in ("dispatch-deploy", "dispatch-hf-space-roll"):
         needs = build["jobs"][deploy_job].get("needs") or []
         needs_set = {needs} if isinstance(needs, str) else set(needs)
-        assert {"build", "sign"} <= needs_set, (
-            f"{deploy_job} must depend on both 'build' and 'sign' (got {sorted(needs_set)})"
+        assert {"build", "sign", "scan"} <= needs_set, (
+            f"{deploy_job} must depend on 'build', 'sign' and 'scan' (got {sorted(needs_set)})"
         )
+    # G725: the image that ships is scanned before it deploys. The Trivy gate in
+    # security-trivy.yml scans other images, so this job is the only one that
+    # reads the Space's image, and it must be able to stop the roll.
+    scan = build["jobs"]["scan"]
+    assert scan["needs"] == "build"
+    trivy = next(s for s in scan["steps"] if str(s.get("uses", "")).startswith("aquasecurity/trivy-action@"))
+    assert trivy["with"]["image-ref"] == (
+        f"{env['REGISTRY']}/{env['IMAGE_NAME']}@${{{{ needs.build.outputs.digest }}}}"
+    ), "scan the exact digest the build pushed"
+    assert str(trivy["with"]["exit-code"]) == "1", "a finding must fail the job, or the roll goes ahead"
+    assert set(trivy["with"]["severity"].split(",")) >= {"CRITICAL", "HIGH"}
 
 
 def _requirement_lines(path: Path) -> list[str]:

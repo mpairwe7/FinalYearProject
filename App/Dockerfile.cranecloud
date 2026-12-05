@@ -135,7 +135,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # System dependencies: nginx, supervisord, node (for Next.js standalone),
 # plus libgomp1 which sentence-transformers wheel sometimes links against
 # (we exclude the package, but a few transitive deps do touch libgomp).
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# The upgrade takes the base image's security fixes, as the other images do (G725).
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         nginx \
         supervisor \
         ca-certificates \
