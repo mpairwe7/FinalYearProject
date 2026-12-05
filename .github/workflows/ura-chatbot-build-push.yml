@@ -252,6 +252,36 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------
+  # The image that ships is scanned before anything deploys it (G725). The
+  # Trivy gate in security-trivy.yml scans App/Dockerfile and the frontend
+  # image, which the Space does not run. Both dispatch jobs below wait for this.
+  # ---------------------------------------------------------------------------
+  scan:
+    name: scan pushed image
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the scanner config
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: App/security
+
+      - name: Trivy scan of the pushed digest
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          # Literal, not a build output (see build.outputs).
+          image-ref: docker.io/landwind/ura-chatbot@${{ needs.build.outputs.digest }}
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+          trivy-config: App/security/trivy.yaml
+
+  # ---------------------------------------------------------------------------
   # Keyless Sigstore signature + signed SLSA provenance for the pushed digest.
   # BuildKit's provenance/SBOM above are attached but unsigned. Not yet a gate
   # for the deploys below: make it one once this job has run green on dev.
@@ -282,7 +312,7 @@ jobs:
   # docker-publish.yml (Stage 3: deploy-crane-cloud, gated on needs.build).
   # ---------------------------------------------------------------------------
   dispatch-deploy:
-    needs: [build, sign]
+    needs: [build, sign, scan]
     if: github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -316,7 +346,7 @@ jobs:
   # a green build + Cosign/SLSA signature of dev.
   # ---------------------------------------------------------------------------
   dispatch-hf-space-roll:
-    needs: [build, sign]
+    needs: [build, sign, scan]
     if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     permissions:
