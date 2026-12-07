@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-international-bidding-2/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-international-bidding-2/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN INTERNATIONAL BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN INTERNATIONAL BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| No. | Procurement Reference Number | Subject matter of Procurement | Pre-bid Meeting Date & Time | Bid closing Date & Time | Bid Security |\n| --- | --- | --- | --- | --- | --- |\n| 1 | URA/SUPL/ITD/26-27/01810 | Supply of Resources for Converged Infrastructure | 6 th November 2026 at 10:00am | 23 rd November 2026 at 10:00am | UGX 70,000,000 |\n\nThe bidding document shall be inspected, issued and delivered at:\nUganda Revenue Authority Headquarters,\nProcurement and Disposal Office\n13th Floor, URA Tower Building\nP. O. Box 7279, Kampala.\nTelephone: +256 (0) 417442087\nThe Bidding document may be purchased by interested bidders on the submission of a written application letter to the address above at (2) and upon payment of a non-refundable fee of UGX 100,000 . Bidders are advised to visit the URA Website at ura.go.ug to generate the Payment Registration Number (PRN). The method of payment will be EFT through any of the 21 banks authorized to receive Non-Tax Revenue fees on behalf of URA.\nThe detailed bid notice is available at the Entity’s website at ura.go.ug and at www.ppda.go.ug\nUganda Revenue Authority is regulated by the Public Procurement and Disposal of Public Assets Authority.\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "58f34fde732475a1",
+  "raw_sha256": "aa0709b2ae3132d845ad8a4ce8f925ee5821849ac96fc0347cfe8cb32863db9f",
+  "timestamp": "2026-12-04T05:28:35Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-10-27",
+  "modified_at": "2026-10-27",
+  "date_source": "meta",
+  "section": "Biddings, News, Opportunities Updates, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "No.",
+        "Procurement Reference Number",
+        "Subject matter of Procurement",
+        "Pre-bid Meeting Date & Time",
+        "Bid closing Date & Time",
+        "Bid Security"
+      ],
+      "rows": [
+        [
+          "1",
+          "URA/SUPL/ITD/26-27/01810",
+          "Supply of Resources for Converged Infrastructure",
+          "6 th November 2026 at 10:00am",
+          "23 rd November 2026 at 10:00am",
+          "UGX 70,000,000"
+        ]
+      ],
+      "row_count": 1
+    }
+  ]
+}
