@@ -22,11 +22,11 @@ psycopg[binary]>=3.2.0
 psycopg-pool>=3.2.0
 
 # Data loading
-pandas>=3.0.5
+pandas>=3.1.2
 # Installed on Python 3.11 (App/Dockerfile.cranecloud, and CI after the root
 # requirements' numpy==1.26.4), so: no 2.5 floor (numpy 2.5 needs 3.12) and a
 # floor low enough to share CI's environment. The image resolves 2.4.x.
-numpy>=1.26,<2.5
+numpy>=2.5.5,<2.6
 
 # Document attachment analysis (POST /v1/documents/analyze) — pure-Python
 # (plus lxml wheel) extractors for DOCX/XLSX, PyMuPDF for PDF text, and
@@ -37,12 +37,12 @@ openpyxl>=3.1.5
 python-multipart>=0.0.18
 # Optional local OCR sidecar client (enabled only when OCR_BACKEND=service),
 # and the transport for MCP namespaces bound to a remote server.
-httpx>=0.28.1,<0.29
+httpx>=0.29.0,<0.30
 # MCP tool argument/result validation (app/mcp/validation.py); falls back
 # to a structural check if absent.
 # PDF document processing (permissive Apache-2.0 / MIT)
 pypdfium2>=5.14.0
-pdfplumber>=0.11.0
+pdfplumber>=0.11.11
 # PDF report generation (processing/pdf_export.py: /v1/export/* and
 # /v1/documents/{id}/report). fpdf2 was never declared, so every PDF-export
 # endpoint 500'd on this image — live-verified on the HF Space 2026-07-18.
@@ -51,11 +51,11 @@ fpdf2>=2.8.8
 Pillow>=13.0.0
 
 # SSE streaming
-sse-starlette>=2.0.0
+sse-starlette>=3.7.1
 
 # Qdrant client kept so QDRANT_ENABLED=true is a future-flag toggle.
 # Without QDRANT_URL set, HybridRetriever falls back to keyword search.
-qdrant-client>=1.19.1,<1.20
+qdrant-client>=1.20.0,<1.21
 
 # Misc utilities used outside the LLM path
 cryptography>=44.0.0
@@ -86,8 +86,8 @@ websockets>=17.2
 # resilience, and R2 durability on this CPU-only tier. httpx is already present
 # (via fastapi / qdrant-client); only these two are new. boto3 is used only by
 # the R2 client (lazy-imported), so it does not bloat cold-start.
-pydantic-settings>=2.15.0
-boto3>=1.43.114
+pydantic-settings>=2.16.4
+boto3>=1.44.19
 
 # DNS-over-HTTPS resolver (research/doh_resolver.py) — RENU pods have no working upstream
 # DNS; this resolves external hostnames via 1.1.1.1 over TCP/443 when USE_DOH=true.
@@ -98,7 +98,7 @@ dnspython>=2.9.0
 # CPU image where the Piper/sherpa stack is omitted. Without it the TTS chain
 # falls through to Sunbird's non-English voice for English (poor quality). The
 # English voice is configurable via SPEECH_EN_EDGE_VOICE (default en-US-AriaNeural).
-edge-tts>=7.3.1,<8
+edge-tts>=7.4.2,<8
 # Native libsndfile container decoder (MP3/OGG/WAV/FLAC) so Call Receptionist
 # UraSpeechTTS can decode 24 kHz edge-tts MP3 into 16 kHz PCM16 frames without ffmpeg/scipy.
 soundfile>=0.12.0
