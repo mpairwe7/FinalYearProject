@@ -113,11 +113,16 @@ Build the image locally:
 
 ```bash
 # From the repository root: the Dockerfile copies App/... paths.
-docker build -t landwind/ura-chatbot:latest -f App/Dockerfile.cranecloud .
+docker buildx build --load --secret id=hf_token,env=HF_TOKEN \
+  -t landwind/ura-chatbot:latest -f App/Dockerfile.cranecloud .
 
-# Verify size — should be <1.5 GB after cleanup
+# The bundled int8 Pocket TTS graphs add about 146 MB plus speaker prompts.
 docker images landwind/ura-chatbot:latest --format '{{.Size}}'
 ```
+
+The build token must belong to an account that accepted the gated model repo's
+conditions. It is consumed through BuildKit and is not present in the final
+image.
 
 Test the bundled image before pushing:
 
@@ -568,9 +573,9 @@ bash scripts/release_gate.sh
 
 # 2. Rebuild BM25 state (Section 6) and commit the updated JSON
 
-# 3. Build and push the Crane Cloud image (from the repository root)
-docker build -t landwind/ura-chatbot:latest -f App/Dockerfile.cranecloud .
-docker push landwind/ura-chatbot:latest
+# 3. Build and push the Crane Cloud/HF Space image (from the repository root)
+docker buildx build --push --secret id=hf_token,env=HF_TOKEN \
+  -t landwind/ura-chatbot:latest -f App/Dockerfile.cranecloud .
 
 # 4. Crane Cloud dashboard: create/update app
 #    - Image: landwind/ura-chatbot:latest

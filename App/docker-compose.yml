@@ -62,6 +62,12 @@ services:
       context: ..
       dockerfile: App/Dockerfile
       target: runtime
+      args:
+        FETCH_POCKET_TTS: "true"
+        POCKET_TTS_VARIANT: ${POCKET_TTS_VARIANT:-int8}
+        POCKET_TTS_REVISION: ${POCKET_TTS_REVISION:-main}
+      secrets:
+        - hf_token
     container_name: ura-app-api
     ports:
       - "8083:8000"
@@ -109,6 +115,10 @@ services:
       - SPEECH_ENABLED=true
       - SPEECH_ASR_BACKEND=auto
       - SPEECH_TTS_BACKEND=auto
+      - POCKET_TTS_ENABLED=true
+      - POCKET_TTS_MODEL_DIR=/app/models/sunflower-pocket-tts-multilingual-onnx
+      - POCKET_TTS_VARIANT=${POCKET_TTS_VARIANT:-int8}
+      - POCKET_TTS_NUM_THREADS=${POCKET_TTS_NUM_THREADS:-2}
       - SPEECH_WARMUP=false
       # --- Phase 28: Native voice-to-voice + Vision ---
       - FLAG_VOICE_STREAMING=true
@@ -571,9 +581,11 @@ volumes:
   loki_data:
 
 # -----------------------------------------------------------------------------
-# Secrets (monitoring profile) — read from the environment, never committed.
+# Build and monitoring secrets — read from the environment, never committed.
 # -----------------------------------------------------------------------------
 secrets:
+  hf_token:
+    environment: HF_TOKEN
   ura_metrics_token:
     environment: METRICS_TOKEN
   alertmanager_webhook_url:

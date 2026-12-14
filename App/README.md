@@ -432,10 +432,11 @@ IF target_lang != "en":
     [3] Sunbird cloud (fallback)
   |
   v
-TTS Fallback Chain (local-first):
-  [1] Local Sherpa/Piper TTS (offline, if model available)
-  [2] edge-tts Microsoft neural voices (free, needs internet)
-  [3] Sunbird cloud TTS (native Luganda speaker voices, fallback)
+TTS Fallback Chain:
+  [1] Sunflower Pocket TTS ONNX (baked into CPU/HF Space images, offline)
+  [2] Orpheus streaming sidecar (GPU receptionist deployments)
+  [3] Local Spark-TTS-SALT / Sherpa / Piper voices when installed
+  [4] edge-tts, then Sunbird cloud TTS as resilience fallbacks
   |
   v
 Audio Output (WAV base64) + Text Reply
@@ -782,6 +783,8 @@ SPEECH_ENABLED=false uvicorn app.main:app --reload --port 8887
 | `SPEECH_ENABLED` | `true` | Master toggle for entire speech pipeline |
 | `SPEECH_ASR_BACKEND` | `auto` | `auto\|sherpa\|transformers\|mock` |
 | `SPEECH_TTS_BACKEND` | `auto` | `auto\|sherpa\|piper\|mock` |
+| `POCKET_TTS_ENABLED` | `false` in source runs; enabled in model-baked images | Try the embedded Sunflower Pocket ONNX model before other TTS tiers |
+| `POCKET_TTS_MODEL_DIR` | `/app/models/sunflower-pocket-tts-multilingual-onnx` | Directory containing the baked ONNX graphs and voice prompts |
 | `SPEECH_MT_BACKEND` | `prompted` | `prompted` (Qwen3) / `auto` (MADLAD+LoRA) / `mock` |
 | `SPEECH_MAX_CONCURRENCY` | `4` | Speech executor thread pool size |
 | `SPEECH_DEADLINE_S` | `120` | Hard wall-clock timeout per speech inference |
@@ -1148,6 +1151,8 @@ The frontend is containerised and deployed via Docker Hub (see `App/frontend/Doc
 | `SPEECH_ENABLED` | Enable speech subsystem on startup | `true` |
 | `SPEECH_ASR_BACKEND` | ASR backend (`auto`/`sherpa`/`transformers`/`mock`) | `auto` |
 | `SPEECH_TTS_BACKEND` | TTS backend (`auto`/`sherpa`/`piper`/`mock`) | `auto` |
+| `POCKET_TTS_ENABLED` | Try the embedded Sunflower Pocket ONNX model first | `true` in the HF Space/serving images |
+| `POCKET_TTS_VARIANT` | Baked ONNX graph variant (`int8` or `fp32`) | `int8` |
 | `SPEECH_MT_BACKEND` | MT backend: `prompted` (Qwen3) / `auto` (MADLAD) / `mock` | `prompted` |
 | `SPEECH_DEADLINE_S` | Hard deadline per speech call (seconds) | `120` |
 | `SPEECH_MAX_CONCURRENCY` | Bounded speech thread-pool size | `4` |

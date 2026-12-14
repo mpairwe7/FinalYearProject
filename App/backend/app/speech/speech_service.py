@@ -21,6 +21,8 @@ Environment flags:
 * ``SPEECH_ENABLED``        — set to ``false`` to skip speech model init.
 * ``SPEECH_ASR_BACKEND``    — ``auto|sherpa|transformers|mock``.
 * ``SPEECH_TTS_BACKEND``    — ``auto|sherpa|piper|mock``.
+* ``POCKET_TTS_ENABLED``    — try the embedded Sunflower Pocket ONNX model first.
+* ``POCKET_TTS_MODEL_DIR`` — path to the image-baked model and voice prompts.
 * ``SPEECH_MT_BACKEND``     — ``auto|onnx|transformers|prompted|mock``.
 * ``SPEECH_DEADLINE_S``     — hard wall-clock budget for one inference.
 * ``WHISPER_DEVICE``        — device for Whisper LoRA adapters (default: cpu).
@@ -2241,6 +2243,43 @@ class SpeechModel:
         from .speech_normalization import apply_tts_engine_phonetics
 
         text = apply_tts_engine_phonetics(text, locale=language)
+
+        # ⓪ Sunflower Pocket TTS ONNX — the primary voice on the CPU/HF Space
+        # image. Its model and approved speaker prompts are baked into the
+        # image, and sherpa-onnx runs them offline. A failed or incomplete
+        # bundle falls through to the existing Orpheus / cloud / local chain.
+        from . import pocket_tts
+
+        pocket_voice_selected = (
+            voice.startswith("pocket:")
+            or voice == LOCAL_TTS_VOICES.get(language, DEFAULT_EN_VOICE)
+        )
+        if pocket_voice_selected and pocket_tts.is_enabled() and pocket_tts.is_available():
+            t_pocket = time.perf_counter()
+            future = self._executor.submit(pocket_tts.synthesize, text, language, voice)
+            try:
+                samples, sample_rate, resolved_voice = future.result(timeout=SPEECH_DEADLINE_S)
+                import io as _io
+
+                import soundfile as _sf
+
+                buf = _io.BytesIO()
+                _sf.write(buf, samples, sample_rate, format="WAV", subtype="PCM_16")
+                num_samples = len(samples)
+                return SynthesizeResult(
+                    audio=buf.getvalue(),
+                    sample_rate=sample_rate,
+                    num_samples=num_samples,
+                    duration_s=round(num_samples / sample_rate, 3),
+                    latency_s=round(time.perf_counter() - t_pocket, 3),
+                    backend="sunflower_pocket_tts_onnx",
+                    voice=resolved_voice,
+                )
+            except concurrent.futures.TimeoutError:
+                future.cancel()
+                logger.warning("Sunflower Pocket TTS exceeded %.1fs; trying the next voice", SPEECH_DEADLINE_S)
+            except Exception as exc:
+                logger.info("Sunflower Pocket TTS unavailable (%s); trying the next voice", exc)
 
         # ⓪.5 Orpheus-3B, for the languages it is configured to voice (opt-in
         #     by ORPHEUS_TTS_URL; Luganda by default). First, ahead of even a

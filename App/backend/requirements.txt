@@ -79,6 +79,10 @@ torch==2.14.1
 accelerate>=1.2.0
 peft>=0.19.1
 bitsandbytes>=0.45.0
+# Sunflower Pocket TTS ONNX — sherpa-onnx runs the embedded bundle on CPU;
+# huggingface-hub is used by the image build to fetch its gated artifacts.
+sherpa-onnx==2.0.4
+huggingface-hub>=2.4.0,<3.0
 lingua-language-detector>=2.0.0
 cryptography>=47.0.0
 

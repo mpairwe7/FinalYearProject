@@ -842,6 +842,11 @@ aibom_inventory:
       pending: "Pages captured before ADR-0023 carry no provenance (source_kind unverified) until the first full crawl re-reads them"
       known_deviation: "robots.txt is read last on URA's hosts and cached beyond RFC 9309's 24-hour SHOULD, because requesting it first gets the caller's address dropped (G413, G414)"
   speech_frameworks:
+    - id: "sherpa-onnx"
+      version: "2.0.4"
+      evidence: "App/backend/requirements-cranecloud.lock.txt; App/backend/app/speech/pocket_tts.py; ADR-0072"
+      compatibility: "CPU inference over the embedded Sunflower Pocket TTS ONNX graphs; the app image does not fetch model files at runtime."
+      limitations: "Image builds require a Hugging Face token whose account accepted the model repo conditions."
     - id: "pipecat-ai"
       version: "1.15.0"
       evidence: "App/backend/requirements-receptionist.txt; G308; ADR-0020"
@@ -890,9 +895,17 @@ aibom_inventory:
       locales: ["en"]
       runtime: "vLLM (pre-quantized FP8 weights + FP8 KV cache, GPU 7, enable_thinking=False)"
     - id: "Sunbird/orpheus-3b-tts-multilingual"
-      role: "Primary neural text-to-speech synthesis sidecar (with apply_tts_engine_phonetics for Tin, Nin, Vat, Payee, Efris, Runyankole, Acholi — G439/G440)"
+      role: "Low-latency GPU receptionist streaming sidecar (with apply_tts_engine_phonetics for Tin, Nin, Vat, Payee, Efris, Runyankole, Acholi — G439/G440)"
       locales: ["en", "lg", "sw", "nyn", "ach"]
       runtime: "Orpheus vLLM sidecar (FP8)"
+    - id: "Sunbird/sunflower-pocket-tts-multilingual-onnx"
+      role: "Primary offline CPU text-to-speech model on the HF Space and Compose serving image; earlier failures fall through to Orpheus, Sunbird cloud and edge-tts"
+      license: "CC-BY-4.0"
+      hosting: "local image; downloaded with a short-lived BuildKit HF_TOKEN secret"
+      revision: "Resolved from the configured Hub revision at build time and recorded with SHA-256 file hashes in model_manifest.json"
+      locales: ["en", "lg", "sw", "nyn", "ach"]
+      runtime: "sherpa-onnx 2.0.4, int8 ONNX graphs, 24 kHz speaker prompts"
+      limits: "Upstream int8 WER/CER evaluation is pending; the image includes one approved default voice prompt per supported UI locale."
     - id: "Sunbird/SunflowerASR-51-african-languages"
       role: "Primary multilingual speech-to-text ASR model"
       locales: ["en", "lg", "sw", "nyn", "ach"]

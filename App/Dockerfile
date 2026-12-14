@@ -97,11 +97,31 @@ COPY --from=builder /opt/venv /opt/venv
 COPY --chown=appuser:appuser App/backend/app ./app/
 COPY --chown=appuser:appuser App/plugins ./plugins/
 COPY --chown=appuser:appuser App/backend/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY App/scripts/fetch_pocket_tts_onnx.py /app/scripts/fetch_pocket_tts_onnx.py
 
 # Create necessary directories (including models + offline bundle dirs)
 RUN mkdir -p /app/models /app/logs /app/cache /app/offline /app/quantized /app/hf_cache /app/data_store && \
     chown -R appuser:appuser /app && \
     chmod +x /usr/local/bin/entrypoint.sh
+
+# Optional for generic CI image scans; Compose enables this for the serving
+# API. The token is a BuildKit secret and is never part of an image layer.
+ARG FETCH_POCKET_TTS=false
+ARG POCKET_TTS_VARIANT=int8
+ARG POCKET_TTS_REVISION=main
+RUN --mount=type=secret,id=hf_token,env=HF_TOKEN,required=false \
+    if [ "${FETCH_POCKET_TTS}" = "true" ]; then \
+        HF_HOME=/tmp/hf-cache POCKET_TTS_VARIANT="${POCKET_TTS_VARIANT}" \
+        python /app/scripts/fetch_pocket_tts_onnx.py \
+            --output /app/models/sunflower-pocket-tts-multilingual-onnx \
+            --revision "${POCKET_TTS_REVISION}" && \
+        rm -rf /tmp/hf-cache; \
+    fi
+
+ENV POCKET_TTS_ENABLED=true \
+    POCKET_TTS_MODEL_DIR=/app/models/sunflower-pocket-tts-multilingual-onnx \
+    POCKET_TTS_VARIANT=${POCKET_TTS_VARIANT} \
+    POCKET_TTS_NUM_THREADS=2
 
 # Switch to non-root user
 USER appuser
