@@ -80,7 +80,14 @@ repo. The production GPU image and Crane Cloud model settings are unchanged.
 - The model remains publicly downloadable from its separate HF model repo; the
   Space's 1 GB source repository does not store a copy.
 - The CPU server handles one request at a time and limits context to 8,192
-  tokens. CPU generation latency is not yet measured.
+  tokens. Initial live logs observed local generation reaching the configured
+  120-second deadline and exhausting the cloud fallback budget. The first
+  smoke overlapped a Space restart and recorded seven HTTP 502s. After adding
+  readiness polling, a stable smoke received 5/9 responses; four exceeded the
+  client's 60-second timeout, with p95 60.188s and a 44.44% error rate. Runtime
+  logs show generation reached its 120-second deadline before the app logged
+  HTTP 200, after the client had timed out. The 30-second p95 and 5% error
+  targets remain unmet; full latency and answer-quality evaluation are pending.
 - The upstream model is a preview checkpoint and has not passed the project's
   release evaluation gates in this quantization. Retrieval, deterministic
   tax calculations, and output guards still apply; this does not establish
@@ -99,4 +106,12 @@ repo. The production GPU image and Crane Cloud model settings are unchanged.
 - Confirm app generation uses `backend=vllm` and the local model name in logs;
   measure CPU latency and the repository's TTT quality gates before claiming
   production validation.
+- HF CLI deployed commit `08b1319c6baf99fb20f9934bc8f6883bdd9c47f2`; `hf spaces
+  wait` returned `RUNNING`, and the runtime SHA matched the deployed commit.
+  Build logs show the image push and pgvector dense-leg check completed. The
+  first live smoke did not complete under its previous 10-minute limit; a
+  later run overlapped the next Space restart and recorded 7/9 HTTP 502s. The
+  readiness-gated run avoided restart errors but still timed out on 4/9 CPU
+  generations at the smoke client's 60-second limit (p95 60.188s, error rate
+  44.44%). The configured 30-second p95 and 5% error targets remain unmet.
 - Runbook: `App/docs/runbooks/hf-space-local-ttt.md`.

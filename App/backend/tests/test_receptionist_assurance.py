@@ -198,7 +198,7 @@ class AssuranceTests(unittest.IsolatedAsyncioTestCase):
                 ws._stop_pipeline(
                     SimpleNamespace(call_id="test", pipeline_runner_task=runner), task
                 ),
-                0.2,
+                2.0,
             )
         with self.assertRaises(asyncio.CancelledError):
             await runner

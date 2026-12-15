@@ -68,6 +68,8 @@ BASE_URL = os.environ.get(
 CHAT_ENDPOINT = f"{BASE_URL}/v1/chat"
 HEALTH_ENDPOINT = f"{BASE_URL}/health"
 READY_ENDPOINT = f"{BASE_URL}/ready"
+SMOKE_READY_TIMEOUT_S = float(os.environ.get("SMOKE_READY_TIMEOUT_S", "900"))
+SMOKE_READY_POLL_S = float(os.environ.get("SMOKE_READY_POLL_S", "5"))
 
 REQUEST_TIMEOUT = 60.0  # generous; HF Space may cold-start
 
@@ -674,12 +676,39 @@ def _build_flat_requests(
     return reqs
 
 
+async def _wait_for_space_ready(
+    client: httpx.AsyncClient,
+    *,
+    timeout_s: float = SMOKE_READY_TIMEOUT_S,
+    poll_s: float = SMOKE_READY_POLL_S,
+) -> tuple[httpx.Response, httpx.Response]:
+    """Wait through HF Space restarts so deployment 502s do not pollute the smoke sample."""
+    deadline = time.monotonic() + max(0.0, timeout_s)
+    last_status = "not probed"
+    while True:
+        try:
+            health = await client.get(HEALTH_ENDPOINT, timeout=15.0)
+            ready = await client.get(READY_ENDPOINT, timeout=20.0)
+            if health.status_code == 200 and ready.status_code == 200:
+                return health, ready
+            last_status = f"health={health.status_code}, ready={ready.status_code}"
+        except httpx.HTTPError as exc:
+            last_status = type(exc).__name__
+
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(
+                f"HF Space did not become ready within {timeout_s:.0f}s ({last_status})"
+            )
+        print(f"  Space is restarting ({last_status}); retrying readiness in {poll_s:g}s")
+        await asyncio.sleep(min(max(0.1, poll_s), remaining))
+
+
 async def phase_smoke() -> list[PhaseResult]:
     """Smoke: one English request per topic cluster, C=1."""
     print("[smoke] Probing health + one request per topic cluster...")
     async with httpx.AsyncClient() as client:
-        h = await client.get(HEALTH_ENDPOINT, timeout=15.0)
-        r = await client.get(READY_ENDPOINT, timeout=20.0)
+        h, r = await _wait_for_space_ready(client)
         print(f"  health={h.json()}")
         print(f"  ready={r.json()}")
 

@@ -56,6 +56,22 @@ latency and this quantization's answer quality have not been evaluated against
 the repository's release gates. Keep answer evaluation and the standard RAG
 guards in place.
 
+## PR smoke result and timing
+
+The PR smoke sends one English question per topic cluster against the public
+Space. It waits up to 15 minutes for both `/health` and `/ready` to return 200,
+so a deployment restart is not counted as a chat failure. The first rollout
+overlapped the Space restart and recorded seven HTTP 502 responses. A later
+readiness-gated run avoided restart errors but received only 5 of 9 responses;
+four requests exceeded the client's 60-second timeout. It recorded p95 60.188s
+and a 44.44% error rate. Runtime logs show local generation reaching the
+configured `LLM_DEADLINE_SECONDS=120` before the app logged HTTP 200, after the
+smoke client had timed out. The 65-minute workflow allows readiness and the
+full retry budget, but its 30-second p95 and 5% error targets remain unmet.
+The smoke report is published even when those NFR targets fail, so inspect its
+NFR row before claiming performance acceptance. Full latency and
+response-quality acceptance remain pending.
+
 ## Confirm and troubleshoot
 
 After the Space reaches `RUNNING`, check these from Space logs or Dev Mode:
@@ -74,7 +90,7 @@ cat /app/models/sunflower-qwen3.5-9b-q4_k_m/model_manifest.json
 | `llama-server` exits on startup | Check supervisor logs for an unsupported CLI option or model loader error; keep runtime tag `b13263` paired with this GGUF. |
 | `/health` is not ready | Wait for the 5.68 GB model to load, then inspect the llama-server log for memory or GGUF errors. |
 | App uses a remote model | Re-run `App/deploy/hf-space/replicate_secrets.py` and confirm `LLM_PRIMARY_BACKEND=local`, `LLM_BACKEND=vllm`, and the loopback URL are Space secrets. |
-| Requests time out or the Space runs out of memory | Keep one slot and the 8,192-token context. CPU latency is unmeasured; increase Space hardware before increasing context or concurrency. |
+| Requests time out or the Space runs out of memory | Keep one slot and the 8,192-token context. Initial CPU logs reached the 120-second generation deadline; increase Space hardware before increasing context or concurrency, then rerun the latency and quality gates. |
 
 The local server binds to loopback and exposes no public endpoint. Do not bind
 it to `0.0.0.0`; nginx exposes only the app's port 8080.

@@ -911,7 +911,7 @@ aibom_inventory:
           sha256: "ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc"
           source_revision: "d35ef9911900abbdd8890598148cc4bc8638ddc8"
           runtime: "Docker ADD --checksum fetches into the HF Space image; llama.cpp OpenAI-compatible API, local T1 primary"
-          limitations: "Upstream model card marks this checkpoint as preview; HF Space CPU latency and quality have not been measured against repository release gates."
+          limitations: "Upstream model card marks this checkpoint as preview; HF Space CPU generation reached its 120-second deadline. A readiness-gated smoke timed out on 4/9 requests at 60 seconds (p95 60.188s, 44.44% errors), so the 30-second p95 and 5% error targets and answer-quality release gates remain unmet."
     - id: "sunbird-api/sunflower-9b"
       role: "Cloud fallback on CPU deployments when the local model path fails and the provider is enabled; also the last-resort FAQ judge and translation fallback behind /tasks/translate (ADR-0037)"
       provider: "Sunbird AI (api.sunbird.ai /tasks/chat/completions, OpenAI-compatible)"
