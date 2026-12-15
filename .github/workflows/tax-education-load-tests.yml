@@ -55,7 +55,9 @@ concurrency:
 
 jobs:
   # ------------------------------------------------------------------
-  # Smoke — always runs on PRs (≈60 s, 9 requests, C=1)
+  # Smoke — always runs on PRs (one English request per topic, C=1). The
+  # CPU Basic Space can spend 120 s on a local generation before fallback, so
+  # leave enough time for the full report rather than cancelling at 10 minutes.
   # ------------------------------------------------------------------
   smoke:
     name: Smoke — tax education (HF Space)
@@ -64,7 +66,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write   # comment the smoke result on the PR
-    timeout-minutes: 10
+    timeout-minutes: 30
     env:
       TAX_BASE: https://landwind22-ura-chatbot.hf.space
       NFR_P95_S: "30"          # relaxed for HF Space cold-start on PRs
