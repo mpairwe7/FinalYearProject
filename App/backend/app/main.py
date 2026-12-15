@@ -1880,9 +1880,11 @@ def speech_voices(_ctx: AuthContext = Depends(optional_user)) -> dict:
 
     # At most one default per locale. Pick the first voice the active image can
     # actually serve, so a missing embedded model cannot become an unavailable
-    # default ahead of edge-tts or a configured cloud provider.
+    # default ahead of edge-tts or a configured cloud provider. If no provider
+    # is available, retain the first catalog choice as the deterministic default
+    # and leave its `available` field false.
     for entries in voices.values():
-        first_available = next((i for i, entry in enumerate(entries) if entry["available"]), None)
+        first_available = next((i for i, entry in enumerate(entries) if entry["available"]), 0)
         for i, entry in enumerate(entries):
             entry["default"] = i == first_available
 

@@ -70,7 +70,7 @@ TTS (`Sunbird/orpheus-3b-tts-multilingual` streaming sidecar + `Spark-TTS-SALT` 
 - **Memory system** — 4-tier cognitive memory (working, episodic, semantic, procedural) + multi-case `ResolutionLedger` and `HandoffEnvelope` v2.1 (`memory/` directory)
 - **Audit ledger** — hash-chained, Merkle tree proofs, and `ActionAuditRecord` v3 with `InteractionQualityScorecard` (`audit/`
 directory)
-- **Feature flags** — 91 flags via `config/flags.py`, with percentage / cohort / allowlist rollout
+- **Feature flags** — 92 flags via `config/flags.py`, with percentage / cohort / allowlist rollout
 - **MCP 2026-07-28** — spec `_meta`, `Mcp-Name` check, MRTR `inputRequests`,
   shared idempotency. Decision log:
   `App/docs/traceability/mcp-hardening-2026-08-17.md`.

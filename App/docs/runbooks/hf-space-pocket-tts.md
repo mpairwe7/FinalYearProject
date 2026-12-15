@@ -67,6 +67,8 @@ Check `GET /v1/speech/voices`. With a complete embedded bundle it lists one
 `ach`) and marks it as the default when available. Then call `POST /v1/tts` with
 a short phrase in each locale. A successful local response reports
 `backend: "sunflower_pocket_tts_onnx"` and a voice such as `pocket:lg:Namuli`.
+When no provider is available for a locale, the catalogue retains its first
+choice as a deterministic default and marks it unavailable.
 
 ## Troubleshoot
 

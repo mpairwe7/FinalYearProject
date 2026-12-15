@@ -461,7 +461,7 @@ App/backend/app/
 │   └── postgres.py      #   PostgreSQL backend (opt-in, drop-in substitute for database.py)
 │
 ├── config/
-│   ├── flags.py         #   Feature flag registry (91 flags, env-backed, cohort rollout)
+│   ├── flags.py         #   Feature flag registry (92 flags, env-backed, cohort rollout)
 │   └── settings.py      #   API title and version
 │
 ├── memory/topics.py            # G6 conversation topic catalog + persist/follow-up bind
@@ -850,7 +850,7 @@ All major subsystems are behind feature flags for progressive rollout:
 | `llm_query_rewrite` (`FLAG_LLM_QUERY_REWRITE`) | off | ADR-0031 (G483): rewrite a follow-up into a standalone retrieval query with the vLLM chat model, history fenced and injection-scrubbed, output validated (`query.accept_rewrite`). It had never run (a swallowed import error). Off until measured on the multilingual retrieval benchmark |
 
 The table above lists the flags that gate a subsystem; `config/flags.py` holds
-**91** in total, including the per-phase switches for voice, offline and
+**92** in total, including the per-phase switches for voice, offline and
 quantization. `flags.all()` is the authoritative list. Production also
 forces `auth_required`, `multi_tenant`, `audit_ledger`, `ticket_queue`,
 and `voice_consent` unless explicitly disabled (startup then refuses).

@@ -72,6 +72,9 @@ updates:
       - dependency-name: "pydantic-core"
       - dependency-name: "openpyxl"
       - dependency-name: "opentelemetry-*"
+      # The root list pins Hub exactly and the production lock constrains CI,
+      # so the /App job owns this shared dependency group.
+      - dependency-name: "huggingface-hub"
       # pipecat-ai 1.15.0 requires soundfile<0.14.
       - dependency-name: "soundfile"
         versions: [">=0.14"]

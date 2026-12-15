@@ -58,6 +58,9 @@ or outbound Hugging Face access.
   if the token is missing, access is not accepted, or any required file is absent.
 - Runtime synthesis stays local when Pocket TTS succeeds; cloud TTS remains a
   fallback for model or runtime failures.
+- The voice catalogue chooses the first available provider as each locale's
+  default. If every provider is unavailable, it keeps the first listed choice
+  as a deterministic default while reporting `available: false`.
 - Upstream int8 WER/CER evaluation is pending. The deployment uses int8 to keep
   the CPU image smaller; quality evidence remains identified in the model card.
 - Rebuilding with `POCKET_TTS_REVISION=main` resolves the then-current commit;
