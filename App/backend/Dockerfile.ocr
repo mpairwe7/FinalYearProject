@@ -4,7 +4,8 @@ FROM python:3.12-slim@sha256:cb33f7f771ecec2ef1225cf39b159591a040391bd73e4c01f00
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    EASYOCR_MODULE_PATH=/models/easyocr
+    EASYOCR_MODULE_PATH=/models/easyocr \
+    OCR_GPU=false
 
 WORKDIR /service
 
@@ -12,7 +13,15 @@ RUN groupadd --gid 10001 appuser && \
     useradd --uid 10001 --gid appuser --create-home --shell /usr/sbin/nologin appuser
 
 COPY backend/requirements-ocr.txt /tmp/requirements-ocr.txt
-RUN pip install --no-cache-dir -r /tmp/requirements-ocr.txt
+# EasyOCR depends on torch and torchvision without constraining their build
+# variant. Install the matched CPU-only pair first from PyTorch's CPU index so
+# the CPU OCR image cannot pull CUDA runtime wheels from PyPI.
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu \
+        torch==2.14.1 torchvision==0.29.1 && \
+    pip install --no-cache-dir --index-url https://pypi.org/simple \
+        -r /tmp/requirements-ocr.txt && \
+    python -c 'import torch, torchvision; assert torch.version.cuda is None, torch.version.cuda; assert torch.__version__.startswith("2.14.1+cpu"), torch.__version__; assert torchvision.__version__.startswith("0.29.1+cpu"), torchvision.__version__' && \
+    pip check
 
 COPY backend/app /service/app
 RUN mkdir -p /models && chown -R appuser:appuser /service /models

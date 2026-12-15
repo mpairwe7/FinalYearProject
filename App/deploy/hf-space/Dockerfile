@@ -788,7 +788,68 @@
 # Pin to an immutable sha tag. Bump this line to roll the Space to a newer
 # image. RECEPTIONIST_ALLOW_CLOUD_LLM (final-stage ENV) takes effect in the base
 # image once this pin moves to an image built with the call-scope gate.
+
+# Build llama.cpp from the pinned Qwen3.5-capable release on the same Debian
+# base as the application image. This avoids copying an Ubuntu-linked binary
+# into the Debian runtime.
+FROM python:3.11-slim-bookworm@sha256:f06d01d4ba3f8ad5af45a3ec87df19c1d317d8e8961edc0fabda61811af6f7cf AS llama-cpp-builder
+ARG LLAMA_CPP_TAG=b13263
+RUN set -eux; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential cmake git libssl-dev; \
+    rm -rf /var/lib/apt/lists/*; \
+    git clone --depth 1 --branch "${LLAMA_CPP_TAG}" https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp; \
+    cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DGGML_NATIVE=OFF \
+        -DGGML_CPU_ALL_VARIANTS=ON \
+        -DGGML_BACKEND_DL=ON \
+        -DLLAMA_BUILD_TESTS=OFF \
+        -DLLAMA_CURL=OFF; \
+    cmake --build /tmp/llama.cpp/build --target llama-server --parallel 2; \
+    mkdir -p /opt/llama.cpp; \
+    install -m 0755 /tmp/llama.cpp/build/bin/llama-server /opt/llama.cpp/llama-server; \
+    find /tmp/llama.cpp/build -name 'lib*.so*' -exec cp -P '{}' /opt/llama.cpp/ ';'
+
 FROM landwind/ura-chatbot:sha-e662f87
+
+# The GGUF is already hosted in a separate public model repo under the same
+# account. Pin its commit and checksum so it does not consume the Space repo's
+# 1 GB storage quota and cannot drift between builds.
+COPY --from=llama-cpp-builder /opt/llama.cpp /opt/llama.cpp
+ADD --chmod=0644 --checksum=sha256:ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc \
+    https://huggingface.co/landwind22/ssra-assist-sunflower-qwen3.5-9b-q4-k-m/resolve/d35ef9911900abbdd8890598148cc4bc8638ddc8/Sunflower-Qwen3.5-9B-Q4_K_M.gguf \
+    /app/models/sunflower-qwen3.5-9b-q4_k_m/model.gguf
+ENV LD_LIBRARY_PATH=/opt/llama.cpp
+RUN set -eux; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libgomp1; \
+    rm -rf /var/lib/apt/lists/*; \
+    test -x /opt/llama.cpp/llama-server; \
+    /opt/llama.cpp/llama-server --version; \
+    printf '%s  %s\n' \
+        'ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc' \
+        '/app/models/sunflower-qwen3.5-9b-q4_k_m/model.gguf' | sha256sum -c -; \
+    printf '%s\n' \
+        '{"model":"Sunbird/Sunflower-Qwen3.5-9B","artifact":"model.gguf","source_repo":"landwind22/ssra-assist-sunflower-qwen3.5-9b-q4-k-m","source_revision":"d35ef9911900abbdd8890598148cc4bc8638ddc8","format":"GGUF Q4_K_M","bytes":5681011936,"sha256":"ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc","license":"Apache-2.0","llama_cpp_tag":"b13263"}' \
+        > /app/models/sunflower-qwen3.5-9b-q4_k_m/model_manifest.json
+
+# The GGUF is the local primary for all five app locales. llama.cpp exposes
+# the OpenAI-compatible endpoint consumed by the existing vLLM client.
+ENV LLM_BACKEND=vllm \
+    LLM_PRIMARY_BACKEND=local \
+    LLM_MODEL=Sunbird/Sunflower-Qwen3.5-9B \
+    LLM_MODEL_REVISION=sha256:ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc \
+    MODEL_T1=Sunbird/Sunflower-Qwen3.5-9B \
+    VLLM_BASE_URL=http://127.0.0.1:18011/v1 \
+    VLLM_API_KEY=not-needed \
+    LLM_CONTEXT_WINDOW=8192 \
+    LLM_MAX_TOKENS=512 \
+    LLM_MAX_CONCURRENCY=1 \
+    VLLM_HTTP_TIMEOUT=120 \
+    LLM_DEADLINE_SECONDS=120 \
+    LLM_TOTAL_BUDGET_SECONDS=150
 
 # One replica serves the Space. Call rooms live in the memory of the call process,
 # and this is the declaration the receptionist's production gate asks for before it
@@ -958,7 +1019,13 @@ RUN set -eux; \
         'user=postgres' 'autostart=true' 'autorestart=true' 'priority=4' 'startsecs=3' 'startretries=3' \
         'stdout_logfile=/dev/stdout' 'stdout_logfile_maxbytes=0' 'stderr_logfile=/dev/stderr' 'stderr_logfile_maxbytes=0' \
         >> /etc/supervisor/conf.d/supervisord.conf; \
-    grep -q '^\[program:postgres\]' /etc/supervisor/conf.d/supervisord.conf
+    grep -q '^\[program:postgres\]' /etc/supervisor/conf.d/supervisord.conf; \
+    printf '%s\n' '' '[program:llama-server]' \
+        'command=/opt/llama.cpp/llama-server --model /app/models/sunflower-qwen3.5-9b-q4_k_m/model.gguf --host 127.0.0.1 --port 18011 --alias Sunbird/Sunflower-Qwen3.5-9B --ctx-size 8192 --n-predict 512 --parallel 1 --threads 2 --threads-batch 2 --batch-size 128 --ubatch-size 32 --jinja --reasoning off --no-webui' \
+        'directory=/app' 'autostart=true' 'autorestart=true' 'priority=4' 'startsecs=5' 'startretries=3' 'stopwaitsecs=30' \
+        'stdout_logfile=/dev/stdout' 'stdout_logfile_maxbytes=0' 'stderr_logfile=/dev/stderr' 'stderr_logfile_maxbytes=0' \
+        >> /etc/supervisor/conf.d/supervisord.conf; \
+    grep -q '^\[program:llama-server\]' /etc/supervisor/conf.d/supervisord.conf
 
 ENV QDRANT_ENABLED=true \
     QDRANT_URL=http://127.0.0.1:6333 \

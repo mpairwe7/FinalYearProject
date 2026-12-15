@@ -808,6 +808,34 @@ owasp_agentic_2026:
 
 aibom_inventory:
   schema: "CycloneDX-AIBOM-1.6"
+  container_profiles:
+    - id: "ura-api-cpu"
+      dockerfile: "App/Dockerfile"
+      dependency_lock: "App/backend/requirements.lock.txt"
+      torch: "2.14.1+cpu"
+      cuda_runtime: false
+      build_strategy: "Multi-stage; build-essential remains in the builder stage"
+      evidence: "ADR-0075; App/docs/runbooks/cpu-image-dependencies.md"
+    - id: "ura-cranecloud-hf-cpu-base"
+      dockerfile: "App/Dockerfile.cranecloud"
+      dependency_lock: "App/backend/requirements-cranecloud.lock.txt"
+      torch: null
+      cuda_runtime: false
+      native_cpu_runtime: "CTranslate2, ONNX Runtime, GNU OpenMP (libgomp1)"
+      build_strategy: "Multi-stage; build-essential remains in the backend builder stage"
+      evidence: "ADR-0075; App/docs/runbooks/cpu-image-dependencies.md"
+    - id: "ura-ocr-cpu"
+      dockerfile: "App/backend/Dockerfile.ocr"
+      torch: "2.14.1+cpu"
+      torchvision: "0.29.1+cpu"
+      cuda_runtime: false
+      ocr_gpu_default: false
+      build_assertion: "torch.version.cuda is None"
+      evidence: "App/backend/requirements-ocr.txt; ADR-0075"
+    - id: "ura-gpu"
+      dockerfile: "App/Dockerfile.gpu"
+      cuda_runtime: true
+      evidence: "App/docs/runbooks/salt-speech-backends.md"
   datasets:
     - id: "ura-statutory-knowledge-kernel"
       role: "Every figure of URA's effective-dated rate tables as a validated, versioned graph (ADR-0033)"
@@ -869,14 +897,23 @@ aibom_inventory:
       limitations: "Existing PipelineTask/PipelineRunner APIs are deprecated for removal in Pipecat 2.0; live SFU acceptance remains G303/G307."
   models:
     - id: "Sunbird/Sunflower-Qwen3.5-9B"
-      role: "Primary T1 multilingual RAG & vernacular LLM (262k native context)"
+      role: "Primary T1 multilingual RAG & vernacular LLM; GPU server uses vLLM FP8, HF Space uses the bundled Q4_K_M GGUF through llama.cpp"
       license: "Apache-2.0"
       sha: "c56081c5024b1c11186a69898f5f6a7a2dabe454"  # pragma: allowlist secret
       hosting: "local"
       locales: ["en", "lg", "sw", "nyn", "ach"]
-      runtime: "vLLM (FP8 weights + FP8 KV cache, GPU 4)"
+      runtime: "vLLM (FP8 weights + FP8 KV cache, GPU 4); llama.cpp CPU server b13263 on HF Space (8,192 context, one slot)"
+      deployment_artifacts:
+        - target: "Public HF model repo landwind22/ssra-assist-sunflower-qwen3.5-9b-q4-k-m"
+          file: "Sunflower-Qwen3.5-9B-Q4_K_M.gguf"
+          format: "GGUF Q4_K_M"
+          size_bytes: 5681011936
+          sha256: "ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc"
+          source_revision: "d35ef9911900abbdd8890598148cc4bc8638ddc8"
+          runtime: "Docker ADD --checksum fetches into the HF Space image; llama.cpp OpenAI-compatible API, local T1 primary"
+          limitations: "Upstream model card marks this checkpoint as preview; HF Space CPU latency and quality have not been measured against repository release gates."
     - id: "sunbird-api/sunflower-9b"
-      role: "Primary cloud answer generator on CPU deployments (HF Space), Workers AI behind it (ADR-0036, G537); also the last-resort FAQ judge and the translation fallback behind /tasks/translate (ADR-0037)"
+      role: "Cloud fallback on CPU deployments when the local model path fails and the provider is enabled; also the last-resort FAQ judge and translation fallback behind /tasks/translate (ADR-0037)"
       provider: "Sunbird AI (api.sunbird.ai /tasks/chat/completions, OpenAI-compatible)"
       hosting: "cloud"
       locales: ["en", "lg", "sw", "nyn", "ach"]

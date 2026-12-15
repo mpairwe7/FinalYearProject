@@ -90,7 +90,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     APP_ENV=production \
     PORT=8000 \
-    WORKERS=4
+    WORKERS=4 \
+    OCR_GPU=false
 
 WORKDIR /app
 

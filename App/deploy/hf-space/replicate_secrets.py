@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Replicate the Crane Cloud app's runtime env into the HF Space as secrets,
-with its embedded Sunflower Pocket TTS and Sunbird CPU ASR selected as primary.
+"""Replicate Crane Cloud runtime settings into the HF Space, then select its
+embedded local Sunflower GGUF TTT model, Pocket TTS and Sunbird CPU ASR.
 
 Run it YOURSELF (it moves your own secrets to your own Space):
 
@@ -90,6 +90,24 @@ def main():
     merged["FLAG_SUNBIRD_FASTER_WHISPER"] = "true"
     merged["SUNBIRD_FASTER_WHISPER_MODEL_DIR"] = "/app/models/faster-whisper-51-african-languages"
     merged["SUNBIRD_FASTER_WHISPER_CPU_THREADS"] = "4"
+    # Crane Cloud's remote vLLM/model-tier settings would otherwise override the
+    # HF Dockerfile defaults and keep this Space on a hosted TTT model.
+    merged["LLM_BACKEND"] = "vllm"
+    merged["LLM_PRIMARY_BACKEND"] = "local"
+    merged["LLM_MODEL"] = "Sunbird/Sunflower-Qwen3.5-9B"
+    merged["LLM_MODEL_REVISION"] = (
+        "sha256:ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc"
+    )
+    merged["MODEL_T1"] = "Sunbird/Sunflower-Qwen3.5-9B"
+    merged["VLLM_BASE_URL"] = "http://127.0.0.1:18011/v1"
+    merged["VLLM_API_KEY"] = "not-needed"
+    merged["LLM_CONTEXT_WINDOW"] = "8192"
+    merged["LLM_MAX_TOKENS"] = "512"
+    merged["LLM_MAX_CONCURRENCY"] = "1"
+    merged["VLLM_HTTP_TIMEOUT"] = "120"
+    merged["LLM_DEADLINE_SECONDS"] = "120"
+    merged["LLM_TOTAL_BUDGET_SECONDS"] = "150"
+    merged["REASONER_BASE_URL"] = ""
 
     ok, fail = [], []
     for k, v in merged.items():

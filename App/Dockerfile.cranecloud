@@ -40,7 +40,6 @@ WORKDIR /build
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
-        gcc \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python -m venv /opt/venv
@@ -134,11 +133,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UVICORN_WORKERS=2 \
     QDRANT_ENABLED=false \
     SPEECH_ENABLED=false \
+    OCR_GPU=false \
     LLM_BACKEND=vllm
 
 # System dependencies: nginx, supervisord, node (for Next.js standalone),
-# plus libgomp1 which sentence-transformers wheel sometimes links against
-# (we exclude the package, but a few transitive deps do touch libgomp).
+# and libgomp1 for the CPU CTranslate2/ONNX inference libraries. The Crane
+# profile excludes torch, transformers, sentence-transformers and bitsandbytes.
 # The upgrade takes the base image's security fixes, as the other images do (G725).
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         nginx \
