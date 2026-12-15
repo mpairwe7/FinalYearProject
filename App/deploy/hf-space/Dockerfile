@@ -823,6 +823,7 @@ FROM landwind/ura-chatbot:sha-e662f87
 # account. Pin its commit and checksum so it does not consume the Space repo's
 # 1 GB storage quota and cannot drift between builds.
 COPY --from=llama-cpp-builder /opt/llama.cpp /opt/llama.cpp
+# checkov:skip=CKV_DOCKER_4: Remote model fetch uses Docker's SHA-256 checksum support; COPY cannot fetch remote URLs.
 ADD --chmod=0644 --checksum=sha256:ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc \
     https://huggingface.co/landwind22/ssra-assist-sunflower-qwen3.5-9b-q4-k-m/resolve/d35ef9911900abbdd8890598148cc4bc8638ddc8/Sunflower-Qwen3.5-9B-Q4_K_M.gguf \
     /app/models/sunflower-qwen3.5-9b-q4_k_m/model.gguf
@@ -848,7 +849,6 @@ ENV LLM_BACKEND=vllm \
     LLM_MODEL_REVISION=sha256:ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc \
     MODEL_T1=Sunbird/Sunflower-Qwen3.5-9B \
     VLLM_BASE_URL=http://127.0.0.1:18011/v1 \
-    VLLM_API_KEY=not-needed \
     LLM_CONTEXT_WINDOW=8192 \
     LLM_MAX_TOKENS=512 \
     LLM_MAX_CONCURRENCY=1 \

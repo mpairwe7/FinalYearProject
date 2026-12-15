@@ -92,6 +92,9 @@ def main():
     merged["SUNBIRD_FASTER_WHISPER_CPU_THREADS"] = "4"
     # Crane Cloud's remote vLLM/model-tier settings would otherwise override the
     # HF Dockerfile defaults and keep this Space on a hosted TTT model.
+    # The local loopback llama-server has no auth; never copy a hosted-provider
+    # key from Crane Cloud into this Space.
+    merged.pop("VLLM_API_KEY", None)
     merged["LLM_BACKEND"] = "vllm"
     merged["LLM_PRIMARY_BACKEND"] = "local"
     merged["LLM_MODEL"] = "Sunbird/Sunflower-Qwen3.5-9B"
@@ -100,7 +103,6 @@ def main():
     )
     merged["MODEL_T1"] = "Sunbird/Sunflower-Qwen3.5-9B"
     merged["VLLM_BASE_URL"] = "http://127.0.0.1:18011/v1"
-    merged["VLLM_API_KEY"] = "not-needed"
     merged["LLM_CONTEXT_WINDOW"] = "8192"
     merged["LLM_MAX_TOKENS"] = "512"
     merged["LLM_MAX_CONCURRENCY"] = "1"

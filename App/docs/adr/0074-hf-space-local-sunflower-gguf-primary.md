@@ -59,7 +59,13 @@ again, and writes `model_manifest.json`. A supervised `llama-server` listens onl
 `127.0.0.1:18011` and serves the alias `Sunbird/Sunflower-Qwen3.5-9B` with an
 8,192-token context and one slot. The app uses its existing OpenAI-compatible
 backend with `LLM_BACKEND=vllm`, `VLLM_BASE_URL=http://127.0.0.1:18011/v1`,
-and `LLM_PRIMARY_BACKEND=local`.
+and `LLM_PRIMARY_BACKEND=local`. The loopback endpoint does not require a key;
+the image and replicated Space settings leave `VLLM_API_KEY` unset so no dummy
+credential is baked into the image or stored as a Space secret.
+
+The remote `ADD --checksum` is an intentional, narrow exception to Checkov's
+`CKV_DOCKER_4` COPY preference: COPY cannot fetch a remote URL, while Docker's
+checksum option verifies the exact public model bytes during the build.
 
 `App/deploy/hf-space/replicate_secrets.py` writes the same model settings after
 copying Crane Cloud's environment, so a secrets refresh does not redirect the
