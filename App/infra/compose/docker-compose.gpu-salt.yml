@@ -38,6 +38,9 @@ services:
       - LLM_ENABLED=true
       - SPEECH_ENABLED=true
       - WORKERS=1
+      # This overlay builds App/Dockerfile.gpu, which keeps the GPU Whisper-SALT
+      # primary and does not bake the large CPU Space model.
+      - FLAG_SUNBIRD_FASTER_WHISPER=false
       # Multilingual receptionist: English, Swahili and Luganda all on the
       # local engine (Whisper-SALT, Sunflower against Qdrant, Orpheus). Start
       # the Orpheus voice below with `--profile multilingual`; Spark-TTS-SALT

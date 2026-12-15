@@ -23,11 +23,14 @@ Environment flags:
 * ``SPEECH_TTS_BACKEND``    — ``auto|sherpa|piper|mock``.
 * ``POCKET_TTS_ENABLED``    — try the embedded Sunflower Pocket ONNX model first.
 * ``POCKET_TTS_MODEL_DIR`` — path to the image-baked model and voice prompts.
+* ``FLAG_SUNBIRD_FASTER_WHISPER`` — use the embedded Sunbird CTranslate2 ASR first.
+* ``SUNBIRD_FASTER_WHISPER_MODEL_DIR`` — path to the image-baked ASR model.
+* ``SUNBIRD_FASTER_WHISPER_CPU_THREADS`` — CPU threads for the primary ASR model.
 * ``SPEECH_MT_BACKEND``     — ``auto|onnx|transformers|prompted|mock``.
 * ``SPEECH_DEADLINE_S``     — hard wall-clock budget for one inference.
 * ``WHISPER_DEVICE``        — device for Whisper LoRA adapters (default: cpu).
-* ``WHISPER_SALT_ENABLED``  — Sunbird/asr-whisper-large-v3-salt, every locale
-                               in one fine-tune; the top ASR tier by default
+* ``WHISPER_SALT_ENABLED``  — Sunbird/SunflowerASR-51, every locale in one
+                               fine-tune; GPU-image primary and CPU fallback
                                (default: true; set false to opt out).
 * ``WHISPER_SALT_MODEL``    — HF repo id (default: Sunbird/asr-whisper-large-v3-salt).
 * ``WHISPER_SALT_DEVICE``   — device for it (default: ``$WHISPER_DEVICE``).
@@ -76,6 +79,10 @@ SPEECH_ASR_BACKEND = os.getenv("SPEECH_ASR_BACKEND", "auto")
 SPEECH_TTS_BACKEND = os.getenv("SPEECH_TTS_BACKEND", "auto")
 SPEECH_MT_BACKEND = os.getenv("SPEECH_MT_BACKEND", "prompted")
 SPEECH_DEADLINE_S = float(os.getenv("SPEECH_DEADLINE_S", "60"))
+SUNBIRD_FASTER_WHISPER_MODEL_DIR = Path(
+    os.getenv("SUNBIRD_FASTER_WHISPER_MODEL_DIR", "/app/models/faster-whisper-51-african-languages")
+).expanduser()
+SUNBIRD_FASTER_WHISPER_CPU_THREADS = max(1, int(os.getenv("SUNBIRD_FASTER_WHISPER_CPU_THREADS", "4")))
 # LRU cache for repeated short phrases (greetings, empathy openers, workflow
 # prompts). 0 disables. Keyed by (text, voice, language).
 TTS_CACHE_SIZE = int(os.getenv("SPEECH_TTS_CACHE_SIZE", "256"))
@@ -880,6 +887,8 @@ class SpeechModel:
         self._mt = None
         self._lang_det = None
         self._chat_model = None  # set externally for prompted MT
+        self._sunbird_faster_whisper = None  # CPU primary ASR in the HF Space image
+        self._sunbird_asr_language_map: dict[str, str] | None = None
         self._faster_whisper = None  # cached faster-whisper model
         self._accent_detector = None  # accent detection for adapter routing
         self._initialised = False
@@ -1112,13 +1121,12 @@ class SpeechModel:
     ) -> TranscribeResult:
         """The backend fallback chain itself.
 
-            ⓪ Whisper-SALT       — Sunbird/asr-whisper-large-v3-salt, every
-                                    locale in one fine-tune, offline
-            ① Whisper + LoRA     — fine-tuned, language-specific, offline
-                                    (fallback for when SALT is disabled/unloaded)
-            ② Local Sherpa ASR   — offline, if model available
-            ③ faster-whisper     — CTranslate2 int8, good multilingual
-            ④ Sunbird API        — cloud fallback when all local backends fail
+            ⓪ Sunbird faster-whisper — CTranslate2 int8 CPU model in HF image
+            ① Whisper-SALT           — Transformers fallback, every locale
+            ② Whisper + LoRA         — language-specific fallback
+            ③ Local Sherpa ASR       — offline fallback, if installed
+            ④ faster-whisper base    — generic CTranslate2 fallback
+            ⑤ Sunbird / Workers AI   — cloud fallback when local ASR fails
         """
         if not self.enabled:
             return TranscribeResult(text="", backend="disabled", error="SPEECH_ENABLED=false")
@@ -1135,7 +1143,25 @@ class SpeechModel:
         # taxpayer should ever see.
         heard_nothing: str | None = None
 
-        # ⓪ Whisper-SALT (one fine-tune, every locale — tried first when loaded)
+        # ⓪ Sunbird's 51-language CTranslate2 export is the primary ASR on
+        # the CPU/HF Space image. Its language tokens are remapped to Whisper
+        # aliases, so only an explicit language hint is sent to the model;
+        # auto-language requests keep using the detection-capable chain below.
+        from ..config.flags import flags
+
+        if flags.is_enabled("sunbird_faster_whisper"):
+            try:
+                result = self._transcribe_sunbird_faster_whisper(
+                    audio_bytes, sample_rate, language
+                )
+                if result and result.text:
+                    return result
+                if result:
+                    heard_nothing = heard_nothing or result.backend
+            except Exception:
+                logger.info("Sunbird faster-whisper primary ASR failed; trying fallbacks", exc_info=True)
+
+        # ① Whisper-SALT (one fine-tune, every locale — first fallback when loaded)
         if self._whisper_salt is not None:
             try:
                 result = self._transcribe_whisper_salt(
@@ -1955,6 +1981,121 @@ class SpeechModel:
         if probs[top] < 0.5:
             return None
         return top
+
+    def _transcribe_sunbird_faster_whisper(
+        self, audio_bytes: bytes, sample_rate: int, language: str | None
+    ) -> TranscribeResult | None:
+        """Primary offline CTranslate2 ASR for the HF Space CPU image.
+
+        Sunbird reuses Whisper's language-token slots for African languages.
+        The included ``language_map.json`` maps its language ids to the codes
+        faster-whisper expects; upstream advises passing a language hint rather
+        than relying on automatic detection.
+        """
+        if not language or language.strip().lower() == "auto":
+            return None
+
+        import json
+
+        model_dir = SUNBIRD_FASTER_WHISPER_MODEL_DIR
+        language_map_path = model_dir / "language_map.json"
+        if self._sunbird_asr_language_map is None:
+            with self._lock:
+                if self._sunbird_asr_language_map is None:
+                    self._sunbird_asr_language_map = json.loads(
+                        language_map_path.read_text(encoding="utf-8")
+                    )
+
+        language_map = self._sunbird_asr_language_map
+        requested_language = language.strip().lower()
+        sunbird_code = {
+            "en": "eng",
+            "lg": "lug",
+            "sw": "swa",
+        }.get(requested_language, requested_language)
+        whisper_language = language_map.get(sunbird_code)
+        if whisper_language is None:
+            # Accept standard ISO/Whisper codes as well as Sunbird's codes.
+            whisper_language = next(
+                (value for value in language_map.values() if value == requested_language),
+                None,
+            )
+        if not whisper_language:
+            logger.info("Sunbird faster-whisper has no language mapping for %s", requested_language)
+            return None
+
+        from faster_whisper import WhisperModel
+
+        if not (model_dir / "model.bin").is_file():
+            raise FileNotFoundError(f"Sunbird faster-whisper model is missing under {model_dir}")
+        if self._sunbird_faster_whisper is None:
+            with self._lock:
+                if self._sunbird_faster_whisper is None:
+                    logger.info(
+                        "Loading %s for CPU inference (int8, %d threads)",
+                        "Sunbird/faster-whisper-51-african-languages",
+                        SUNBIRD_FASTER_WHISPER_CPU_THREADS,
+                    )
+                    self._sunbird_faster_whisper = WhisperModel(
+                        str(model_dir),
+                        device="cpu",
+                        compute_type="int8",
+                        cpu_threads=SUNBIRD_FASTER_WHISPER_CPU_THREADS,
+                        local_files_only=True,
+                    )
+
+        import io
+        import tempfile
+        import wave
+
+        import numpy as np
+
+        t0 = time.perf_counter()
+        is_container = (
+            audio_bytes[:4] == b"RIFF"
+            or audio_bytes[:4] in (b"\x1a\x45\xdf\xa3", b"OggS")
+            or _looks_like_mp3(audio_bytes)
+        )
+        samples = self._decode_audio_bytes(
+            audio_bytes, target_sr=16000 if is_container else sample_rate
+        )
+        if not is_container and sample_rate != 16000:
+            samples = self._resample(samples, sample_rate, 16000)
+        pcm16 = (samples * 32768).clip(-32768, 32767).astype("int16")
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(16000)
+            wav.writeframes(pcm16.tobytes())
+
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            tmp.write(buf.getvalue())
+            tmp_path = tmp.name
+        try:
+            segments, info = self._sunbird_faster_whisper.transcribe(
+                tmp_path,
+                language=whisper_language,
+                task="transcribe",
+                beam_size=5,
+                vad_filter=True,
+                condition_on_previous_text=False,
+            )
+            text = " ".join(segment.text.strip() for segment in segments)
+            duration = len(np.asarray(samples)) / 16000
+            latency = time.perf_counter() - t0
+            return TranscribeResult(
+                text=text,
+                language=requested_language or info.language or "en",
+                duration_s=round(duration, 2),
+                latency_s=round(latency, 3),
+                rtf=round(latency / max(duration, 0.01), 2),
+                backend="sunbird_faster_whisper_int8_cpu",
+            )
+        finally:
+            import os
+
+            os.unlink(tmp_path)
 
     def _transcribe_faster_whisper(
         self, audio_bytes: bytes, sample_rate: int, language: str | None

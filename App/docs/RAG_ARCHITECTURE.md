@@ -7,7 +7,7 @@ The URA Chatbot implements a production-grade Retrieval-Augmented Generation pip
 **API Version**: 1.3.0
 **LLM**: Sunbird/Sunflower-Qwen3.5-9B (Sunflower v2, Qwen3.5-9B base with native 256K / 262,144 context window without YaRN, FP8 via vLLM — natively multilingual for Ugandan languages; Qwen/Qwen3-8B is the simple local-Transformers fallback, see App/docs/MODEL_SWAP_GUIDE.md)
 **Retrieval**: Qdrant dense (BAAI/bge-m3, 1024-dim) + BM25 sparse + RRF fusion + mxbai-rerank-base-v2
-**Speech**: Sunbird/SunflowerASR-51-african-languages (ASR) + Sunbird/orpheus-3b-tts-multilingual (TTS) + Sunbird AI cloud fallback (5 Ugandan languages)
+**Speech**: Sunbird faster-whisper-51 ASR on the HF Space/Compose CPU image, SunflowerASR Whisper-SALT on the GPU image, Sunbird/orpheus-3b-tts-multilingual TTS + Sunbird AI cloud fallback (5 Ugandan languages)
 **Auth**: JWT (HS256 dev / RS256 OIDC prod), RBAC, consent-gated personalization
 
 ## Pipeline Flow (12 Stages)
@@ -681,15 +681,25 @@ The local serving stack operates across dedicated hardware allocations on NVIDIA
 
 ### Multi-Tier Fallback Chains
 
-The speech engine prioritizes local neural models on GPU, falling back through progressively wider tiers to guarantee zero-silence resilience:
+GPU speech deployments prioritize local neural models. The HF Space and
+Compose CPU images start with the embedded faster-whisper model and continue
+through their configured fallback tiers:
 
 #### ASR (Speech-to-Text) Fallback Hierarchy
-1. `⓪ Whisper-SALT`: `Sunbird/asr-whisper-large-v3-salt` (Local GPU `cuda:0`, 1.5B params). Single fine-tune natively transcribing English, Luganda, Swahili, Runyankole, and Acholi. Uses forced language token IDs (`lg`: 50355, `sw`: 50318, `en`: 50259).
-2. `① Whisper + LoRA`: In-process HuggingFace `openai/whisper-small` with language-specific fine-tuned PEFT LoRA adapters.
-3. `② Local Sherpa ASR`: Offline ONNX/Sherpa runtime for CPU fallback.
-4. `③ faster-whisper`: CTranslate2 INT8 multilingual engine.
-5. `④ Sunbird Cloud API`: `api.sunbird.ai/tasks/stt` cloud service for Ugandan vernaculars.
-6. `⑤ Cloudflare Workers AI`: `@cf/openai/whisper-large-v3-turbo` as ultimate cloud failover.
+The HF Space and Compose CPU images lead with the image-baked
+`Sunbird/faster-whisper-51-african-languages` model (CTranslate2, CPU, int8,
+four threads). It requires an explicit language; `language_map.json` translates
+app locale codes such as `lg`, `nyn`, and `ach` to the model's aliases. If the
+locale is `auto`, unsupported, or inference fails, the existing chain handles
+the audio. The GPU image keeps Whisper-SALT first.
+
+1. `⓪ Sunbird faster-whisper` in CPU/HF images: `Sunbird/faster-whisper-51-african-languages`, local CPU int8, 51-language CTranslate2 export; explicit language only.
+2. `⓪ Whisper-SALT` fallback when Transformers and its model are available (or GPU-image primary): `Sunbird/SunflowerASR-51-african-languages`, Transformers pipeline; all five app locales.
+3. `① Whisper + LoRA`: In-process HuggingFace `openai/whisper-small` with language-specific fine-tuned PEFT LoRA adapters.
+4. `② Local Sherpa ASR`: Offline ONNX/Sherpa runtime when available.
+5. `③ Generic faster-whisper`: CTranslate2 multilingual fallback.
+6. `④ Sunbird Cloud API`: `api.sunbird.ai/tasks/stt` cloud service for Ugandan vernaculars.
+7. `⑤ Cloudflare Workers AI`: `@cf/openai/whisper-large-v3-turbo` as cloud failover.
 
 #### TTS (Text-to-Speech) Fallback Hierarchy
 1. `⓪.5 Orpheus-3B-TTS`: Local GPU sidecar (`http://orpheus-tts:8100`) delivering sub-400ms TTFB for Luganda, Swahili, and English. If the sidecar is unreachable, a 30-second cooldown is enforced to eliminate timeout delays on subsequent calls.

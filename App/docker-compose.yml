@@ -66,6 +66,8 @@ services:
         FETCH_POCKET_TTS: "true"
         POCKET_TTS_VARIANT: ${POCKET_TTS_VARIANT:-int8}
         POCKET_TTS_REVISION: ${POCKET_TTS_REVISION:-main}
+        FETCH_SUNBIRD_ASR: "true"
+        SUNBIRD_ASR_REVISION: ${SUNBIRD_ASR_REVISION:-main}
       secrets:
         - hf_token
     container_name: ura-app-api
@@ -103,6 +105,9 @@ services:
       - PROJECT_ROOT=/app
       - HF_HOME=/app/hf_cache
       - HF_HUB_OFFLINE=1
+      - FLAG_SUNBIRD_FASTER_WHISPER=true
+      - SUNBIRD_FASTER_WHISPER_MODEL_DIR=/app/models/faster-whisper-51-african-languages
+      - SUNBIRD_FASTER_WHISPER_CPU_THREADS=${SUNBIRD_FASTER_WHISPER_CPU_THREADS:-4}
       - INDEX_API_KEY=dev-index-key
       # --- Fine-tuned Whisper LoRA adapters ---
       - WHISPER_ADAPTER_LG=/app/adapters/whisper-lg

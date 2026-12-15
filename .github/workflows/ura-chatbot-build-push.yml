@@ -21,7 +21,7 @@
 #   * DOCKERHUB_TOKEN               — Docker Hub PAT with `repo:write` on
 #                                     the `landwind/ura-chatbot` repository
 #   * HF_TOKEN                      — Hugging Face token whose account accepted
-#                                     access conditions for Sunbird's Pocket TTS repo
+#                                     access conditions for Sunbird Pocket TTS + ASR repos
 # =============================================================================
 name: "URA Chatbot — Build & Push (Crane Cloud)"
 
@@ -38,6 +38,7 @@ on:
       - "App/backend/requirements-cranecloud.txt"
       - "App/backend/requirements-cranecloud.lock.txt"
       - "App/scripts/fetch_pocket_tts_onnx.py"
+      - "App/scripts/fetch_sunbird_faster_whisper.py"
       - "App/Model/bm25_state.json"
       - "App/Data/dataset/**"
       - "App/Data/teacher_qa/**"
@@ -90,7 +91,7 @@ jobs:
           set -euo pipefail
           : "${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME secret is missing}"
           : "${DOCKERHUB_TOKEN:?DOCKERHUB_TOKEN secret is missing}"
-          : "${HF_TOKEN:?HF_TOKEN secret is missing for the gated TTS model}"
+          : "${HF_TOKEN:?HF_TOKEN secret is missing for gated speech models}"
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -231,6 +232,7 @@ jobs:
             AUTHORITY_BUILD_ID=${{ github.run_id }}-${{ github.run_attempt }}
             POCKET_TTS_VARIANT=${{ vars.POCKET_TTS_VARIANT || 'int8' }}
             POCKET_TTS_REVISION=${{ vars.POCKET_TTS_REVISION || 'main' }}
+            SUNBIRD_ASR_REVISION=${{ vars.SUNBIRD_ASR_REVISION || 'main' }}
           secrets: |
             hf_token=${{ secrets.HF_TOKEN }}
           cache-from: type=gha,scope=ura-chatbot-cranecloud

@@ -98,17 +98,20 @@ COPY --chown=appuser:appuser App/backend/app ./app/
 COPY --chown=appuser:appuser App/plugins ./plugins/
 COPY --chown=appuser:appuser App/backend/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY App/scripts/fetch_pocket_tts_onnx.py /app/scripts/fetch_pocket_tts_onnx.py
+COPY App/scripts/fetch_sunbird_faster_whisper.py /app/scripts/fetch_sunbird_faster_whisper.py
 
 # Create necessary directories (including models + offline bundle dirs)
 RUN mkdir -p /app/models /app/logs /app/cache /app/offline /app/quantized /app/hf_cache /app/data_store && \
     chown -R appuser:appuser /app && \
     chmod +x /usr/local/bin/entrypoint.sh
 
-# Optional for generic CI image scans; Compose enables this for the serving
-# API. The token is a BuildKit secret and is never part of an image layer.
+# Optional for generic CI image scans; Compose enables both speech bundles for
+# the serving API. The token is a BuildKit secret and never enters an image layer.
 ARG FETCH_POCKET_TTS=false
 ARG POCKET_TTS_VARIANT=int8
 ARG POCKET_TTS_REVISION=main
+ARG FETCH_SUNBIRD_ASR=false
+ARG SUNBIRD_ASR_REVISION=main
 RUN --mount=type=secret,id=hf_token,env=HF_TOKEN,required=false \
     if [ "${FETCH_POCKET_TTS}" = "true" ]; then \
         HF_HOME=/tmp/hf-cache POCKET_TTS_VARIANT="${POCKET_TTS_VARIANT}" \
@@ -116,12 +119,22 @@ RUN --mount=type=secret,id=hf_token,env=HF_TOKEN,required=false \
             --output /app/models/sunflower-pocket-tts-multilingual-onnx \
             --revision "${POCKET_TTS_REVISION}" && \
         rm -rf /tmp/hf-cache; \
+    fi && \
+    if [ "${FETCH_SUNBIRD_ASR}" = "true" ]; then \
+        HF_HOME=/tmp/hf-cache SUNBIRD_ASR_REVISION="${SUNBIRD_ASR_REVISION}" \
+        python /app/scripts/fetch_sunbird_faster_whisper.py \
+            --output /app/models/faster-whisper-51-african-languages \
+            --revision "${SUNBIRD_ASR_REVISION}" && \
+        rm -rf /tmp/hf-cache; \
     fi
 
 ENV POCKET_TTS_ENABLED=true \
     POCKET_TTS_MODEL_DIR=/app/models/sunflower-pocket-tts-multilingual-onnx \
     POCKET_TTS_VARIANT=${POCKET_TTS_VARIANT} \
-    POCKET_TTS_NUM_THREADS=2
+    POCKET_TTS_NUM_THREADS=2 \
+    FLAG_SUNBIRD_FASTER_WHISPER=${FETCH_SUNBIRD_ASR} \
+    SUNBIRD_FASTER_WHISPER_MODEL_DIR=/app/models/faster-whisper-51-african-languages \
+    SUNBIRD_FASTER_WHISPER_CPU_THREADS=4
 
 # Switch to non-root user
 USER appuser

@@ -93,6 +93,10 @@ boto3>=1.43.114
 # DNS; this resolves external hostnames via 1.1.1.1 over TCP/443 when USE_DOH=true.
 dnspython>=2.9.0
 
+# CTranslate2 Whisper inference for the image-baked Sunbird ASR model and the
+# generic faster-whisper fallback.
+faster-whisper==1.2.1
+
 # Local CPU TTS for the embedded Sunflower Pocket ONNX model. sherpa-onnx's
 # wheel bundles its native runtime; soundfile reads the baked reference voices.
 sherpa-onnx==2.0.4

@@ -3,15 +3,18 @@
 The HF Space uses `Sunbird/sunflower-pocket-tts-multilingual-onnx` as its first
 batch TTS tier. The int8 ONNX graphs and five default voice prompts are baked
 into `landwind/ura-chatbot`; the running app does not download model files.
-Orpheus, Sunbird cloud TTS, and edge-tts remain fallback tiers.
+The same image also embeds the 3.09 GB Sunbird faster-whisper ASR model; see
+the [ASR runbook](hf-space-sunbird-asr.md). Orpheus, Sunbird cloud TTS, and
+edge-tts remain fallback tiers.
 
 ## Build access
 
-The model repo is gated by Hugging Face access conditions. Accept those terms
-with the account used for the build, then store its read token as the GitHub
-Actions secret `HF_TOKEN`. The Crane Cloud image workflow uses it only as a
-BuildKit secret. Do not pass it with `--build-arg` or put it in the image's
-runtime variables. The built image contains no token or Hub cache.
+The model repos are gated by Hugging Face access conditions. Accept the terms
+for both Pocket TTS and faster-whisper ASR with the account used for the build,
+then store its read token as the GitHub Actions secret `HF_TOKEN`. The Crane
+Cloud image workflow uses it only as a BuildKit secret. Do not pass it with
+`--build-arg` or put it in the image's runtime variables. The built image
+contains no token or Hub cache.
 
 For local Compose builds, make the accepted account's token available in the
 shell as `HF_TOKEN` (Compose uses it for the build secret):
@@ -28,8 +31,8 @@ unset HF_TOKEN
 The Compose file mounts that value as the `hf_token` build secret. `App/.env`
 can still hold `HF_TOKEN` for the application's existing runtime features; it
 is also used by `replicate_secrets.py` when updating Space settings. The `api`
-target embeds the TTS model; utility services such as the corpus indexer do
-not need the build secret.
+target embeds both speech models; utility services such as the corpus indexer
+do not need the build secret.
 
 For a direct shared Space-image build from the repository root, export
 `HF_TOKEN` in the shell first; `--secret` reads that host variable without
@@ -42,7 +45,7 @@ docker buildx build \
   -t landwind/ura-chatbot:cranecloud .
 ```
 
-`POCKET_TTS_REVISION` selects a Hub branch, tag, or commit for the build. It
+`POCKET_TTS_REVISION` selects a Hub branch, tag, or commit for the TTS build. It
 defaults to `main`; the downloader resolves that ref to a commit and writes the
 commit and SHA-256 of every copied file to
 `/app/models/sunflower-pocket-tts-multilingual-onnx/model_manifest.json`.
@@ -69,7 +72,7 @@ a short phrase in each locale. A successful local response reports
 
 | Symptom | Check |
 |---|---|
-| Image build returns gated-repo or 401/403 errors | Confirm `HF_TOKEN` is a GitHub Actions secret and its Hugging Face account accepted the model repository conditions. |
+| Image build returns gated-repo or 401/403 errors | Confirm `HF_TOKEN` is a GitHub Actions secret and its Hugging Face account accepted both gated speech model repositories' conditions. |
 | Build says a graph or voice file is missing | Check the selected Hub revision still contains the five graph files, tokenizer files, and the five prompt paths in `App/scripts/fetch_pocket_tts_onnx.py`. The build fails rather than shipping a partial bundle. |
 | Voice catalogue omits Pocket TTS or marks it unavailable | Check `POCKET_TTS_ENABLED`, `POCKET_TTS_MODEL_DIR`, the selected `POCKET_TTS_VARIANT`, and the manifest/files inside the image. |
 | `/v1/tts` reports another backend | Read the API log for `Sunflower Pocket TTS unavailable` or timeout messages; the service continues through the existing fallback chain. |

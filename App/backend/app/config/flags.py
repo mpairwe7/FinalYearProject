@@ -336,6 +336,13 @@ _REGISTRY: dict[str, Flag] = {
             "Enable fully offline ASR + TTS (Whisper-tiny + Piper/Sherpa). "
             "No network required for speech I/O. Target WER ≤ 18% on Ugandan English.",
         ),
+        Flag(
+            "sunbird_faster_whisper",
+            False,
+            "Use the image-baked Sunbird 51-language CTranslate2 Whisper model "
+            "as the primary CPU ASR tier; existing recognizers remain fallbacks.",
+            owner="voice_speech",
+        ),
         # Phase 28 (2026) — native voice-to-voice + streaming TTS + voice+vision V2
         Flag(
             "native_voice",

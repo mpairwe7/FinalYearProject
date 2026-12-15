@@ -842,6 +842,11 @@ aibom_inventory:
       pending: "Pages captured before ADR-0023 carry no provenance (source_kind unverified) until the first full crawl re-reads them"
       known_deviation: "robots.txt is read last on URA's hosts and cached beyond RFC 9309's 24-hour SHOULD, because requesting it first gets the caller's address dropped (G413, G414)"
   speech_frameworks:
+    - id: "faster-whisper"
+      version: "1.2.1"
+      evidence: "App/backend/requirements-cranecloud.lock.txt; App/backend/app/speech/speech_service.py; ADR-0073"
+      compatibility: "Runs the image-baked Sunbird CTranslate2 export with CPU int8 compute, four threads, and local_files_only=true."
+      limitations: "The CPU primary is used only with an explicit supported language; automatic-language requests and failures use later ASR tiers."
     - id: "sherpa-onnx"
       version: "2.0.4"
       evidence: "App/backend/requirements-cranecloud.lock.txt; App/backend/app/speech/pocket_tts.py; ADR-0072"
@@ -907,9 +912,17 @@ aibom_inventory:
       runtime: "sherpa-onnx 2.0.4, int8 ONNX graphs, 24 kHz speaker prompts"
       limits: "Upstream int8 WER/CER evaluation is pending; the image includes one approved default voice prompt per supported UI locale."
     - id: "Sunbird/SunflowerASR-51-african-languages"
-      role: "Primary multilingual speech-to-text ASR model"
+      role: "Whisper-SALT primary ASR for the GPU server; fallback in CPU images when enabled and loaded"
       locales: ["en", "lg", "sw", "nyn", "ach"]
       runtime: "Whisper-SALT GPU pipeline"
+    - id: "Sunbird/faster-whisper-51-african-languages"
+      role: "Primary offline ASR for the HF Space and Compose CPU images; existing ASR chain tiers remain fallbacks when their models or providers are configured"
+      license: "Apache-2.0"
+      hosting: "Local image; downloaded at build time with a BuildKit-only HF_TOKEN secret"
+      revision: "Resolved Hub commit and SHA-256 file digests recorded in the image model_manifest.json"
+      locales: ["en", "lg", "sw", "nyn", "ach"]
+      runtime: "faster-whisper CTranslate2, CPU int8 compute, four threads, local_files_only=true; language_map.json maps app locales to model aliases"
+      limits: "Only used when a supported explicit language is supplied. The model card advises against auto-detection and reports feature-normalization differences from its reference pipeline; this integration does not claim the published WER."
     - id: "BAAI/bge-m3"
       role: "Dense multilingual embedding model for Qdrant hybrid retrieval"
       locales: ["en", "lg", "sw", "nyn", "ach"]
