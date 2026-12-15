@@ -817,7 +817,7 @@ RUN set -eux; \
     install -m 0755 /tmp/llama.cpp/build/bin/llama-server /opt/llama.cpp/llama-server; \
     find /tmp/llama.cpp/build -name 'lib*.so*' -exec cp -P '{}' /opt/llama.cpp/ ';'
 
-FROM landwind/ura-chatbot:sha-e662f87
+FROM landwind/ura-chatbot:sha-7814674
 # Call rooms live in this process; a second replica would split calls across
 # workers that cannot see each other's room state (G36, G306).
 ENV VOICE_RECEPTIONIST_REPLICAS=1
