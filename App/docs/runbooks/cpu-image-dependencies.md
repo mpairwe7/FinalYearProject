@@ -18,6 +18,12 @@ Keep `libgomp1` where CPU inference libraries use GNU OpenMP. It is a CPU
 runtime library, not a CUDA dependency. Do not remove native shared libraries
 by filename from a CUDA wheel; select the CPU wheel at install time instead.
 
+The HF Space overlay targets a shared base that removes pip from its runtime
+virtual environment. It mounts the repository-pinned `uv` binary only during
+the overlay's dependency-install steps, then leaves no installer in the final
+image. Keep those installs pointed at `/opt/venv/bin/python` so the packages
+land in the application's runtime environment.
+
 ## OCR image build check
 
 Build the OCR sidecar from the `App` directory:

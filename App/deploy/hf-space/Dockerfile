@@ -789,6 +789,11 @@
 # image. RECEPTIONIST_ALLOW_CLOUD_LLM (final-stage ENV) takes effect in the base
 # image once this pin moves to an image built with the call-scope gate.
 
+# The shared runtime removes pip after building its locked application venv.
+# Mount the project's pinned uv binary only for overlay dependency installs so
+# no package installer is copied into the final CPU image.
+FROM ghcr.io/astral-sh/uv:0.7.22@sha256:629240833dd25d03949509fc01ceff56ae74f5e5f0fd264da634dd2f70e9cc70 AS uv-binary
+
 # Build llama.cpp from the pinned Qwen3.5-capable release on the same Debian
 # base as the application image. This avoids copying an Ubuntu-linked binary
 # into the Debian runtime.
@@ -927,9 +932,9 @@ RUN set -eux; \
 #      PDF report X-margin reset in processing/pdf_export.py, and ensures attachment_ids
 #      preserve full passage text (4,000 chars) and taxpayer-uploaded IDs.
 # ---------------------------------------------------------------------------
-RUN set -eux; \
+RUN --mount=from=uv-binary,source=/uv,target=/uv,ro set -eux; \
     printf "Pillow>=13.0.0\n" > /tmp/pillow-constraint.txt; \
-    /opt/venv/bin/pip install --no-cache-dir -c /tmp/pillow-constraint.txt \
+    /uv pip install --python /opt/venv/bin/python --no-cache -c /tmp/pillow-constraint.txt \
         "pipecat-ai[silero,websocket,livekit]==1.15.0" \
         jellyfish \
         "onnxruntime>=1.20.0" \
@@ -958,14 +963,14 @@ RUN set -eux; \
 # ---------------------------------------------------------------------------
 COPY --from=pgvector/pgvector:0.8.1-pg15-bookworm@sha256:94aee7e88f98125114657cab98e28c5dfa8dd517a6bf83fd98b503439f1e3de6 /usr/lib/postgresql/15/lib/vector.so /usr/lib/postgresql/15/lib/vector.so
 COPY --from=pgvector/pgvector:0.8.1-pg15-bookworm@sha256:94aee7e88f98125114657cab98e28c5dfa8dd517a6bf83fd98b503439f1e3de6 /usr/share/postgresql/15/extension/vector* /usr/share/postgresql/15/extension/
-RUN set -eux; \
+RUN --mount=from=uv-binary,source=/uv,target=/uv,ro set -eux; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql-common; \
     sed -ri 's/#(create_main_cluster) .*$/\1 = false/' /etc/postgresql-common/createcluster.conf; \
     grep -q '^create_main_cluster = false' /etc/postgresql-common/createcluster.conf; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql-15; \
     rm -rf /var/lib/apt/lists/*; \
-    /opt/venv/bin/pip install --no-cache-dir "tokenizers==0.22.2"; \
+    /uv pip install --python /opt/venv/bin/python --no-cache "tokenizers==0.22.2"; \
     # runuser is util-linux's, in /usr/sbin, which the base image leaves off PATH.
     test -x /usr/sbin/runuser; \
     PG=/usr/lib/postgresql/15/bin; \
