@@ -80,7 +80,10 @@ repo. The production GPU image and Crane Cloud model settings are unchanged.
 - The model remains publicly downloadable from its separate HF model repo; the
   Space's 1 GB source repository does not store a copy.
 - The CPU server handles one request at a time and limits context to 8,192
-  tokens. CPU generation latency is not yet measured.
+  tokens. The first live smoke observed local generation stages reaching the
+  configured 120-second deadline and exhausting the cloud fallback budget; the
+  30-second p95 target was not met in those requests. Full latency and answer
+  quality evaluation remain pending.
 - The upstream model is a preview checkpoint and has not passed the project's
   release evaluation gates in this quantization. Retrieval, deterministic
   tax calculations, and output guards still apply; this does not establish
@@ -99,4 +102,8 @@ repo. The production GPU image and Crane Cloud model settings are unchanged.
 - Confirm app generation uses `backend=vllm` and the local model name in logs;
   measure CPU latency and the repository's TTT quality gates before claiming
   production validation.
+- HF CLI deployed commit `08b1319c6baf99fb20f9934bc8f6883bdd9c47f2`; `hf spaces
+  wait` returned `RUNNING`, and the runtime SHA matched the deployed commit.
+  Build logs show the image push and pgvector dense-leg check completed. The
+  first live smoke did not complete under its previous 10-minute limit.
 - Runbook: `App/docs/runbooks/hf-space-local-ttt.md`.
