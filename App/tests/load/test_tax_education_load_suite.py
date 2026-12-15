@@ -3,7 +3,6 @@
 import asyncio
 
 import pytest
-
 from App.tests.load.tax_education_load_suite import _wait_for_space_ready
 
 

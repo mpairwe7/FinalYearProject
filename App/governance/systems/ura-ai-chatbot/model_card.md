@@ -154,7 +154,7 @@ Evaluated across 16 Ugandan tax heads (`paye`, `vat`, `withholding`, `rental`, `
 - Incorrect tax rate information could cause financial harm (H1, High)
 - Overreliance on chatbot instead of professional advice (H5, High)
 - Stale knowledge if index is not refreshed (H10, Medium)
-- The HF Space's Q4_K_M GGUF is an upstream preview checkpoint. It is not yet evaluated against the repository's release gates, and CPU latency on the Space has not been measured; existing retrieval, output guards, and deterministic tax calculations remain in the response path.
+- The HF Space's Q4_K_M GGUF is an upstream preview checkpoint. Initial CPU logs showed local generation reaching the 120-second deadline, but the smoke overlapped a Space restart; full latency and answer quality remain unevaluated against the repository's release gates. Existing retrieval, output guards, and deterministic tax calculations remain in the response path.
 
 ### Harm Mitigation
 - Quality gates block deployment if metrics drop below thresholds

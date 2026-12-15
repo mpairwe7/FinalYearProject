@@ -66,7 +66,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write   # comment the smoke result on the PR
-    timeout-minutes: 45
+    timeout-minutes: 65
     env:
       TAX_BASE: https://landwind22-ura-chatbot.hf.space
       NFR_P95_S: "30"          # relaxed for HF Space cold-start on PRs
