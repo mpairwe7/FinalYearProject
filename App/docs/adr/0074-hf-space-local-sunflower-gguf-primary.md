@@ -83,11 +83,12 @@ repo. The production GPU image and Crane Cloud model settings are unchanged.
   tokens. Initial live logs observed local generation reaching the configured
   120-second deadline and exhausting the cloud fallback budget. The first
   smoke overlapped a Space restart and recorded seven HTTP 502s. After adding
-  readiness polling, a stable smoke received 5/9 responses; four exceeded the
-  client's 60-second timeout, with p95 60.188s and a 44.44% error rate. Runtime
-  logs show generation reached its 120-second deadline before the app logged
-  HTTP 200, after the client had timed out. The 30-second p95 and 5% error
-  targets remain unmet; full latency and answer-quality evaluation are pending.
+  readiness polling, two runs received 5/9 and 4/9 responses; 4–5 requests per
+  run exceeded the client's 60-second timeout. Their p95 values were
+  60.188s and 60.121s, with error rates of 44.44% and 55.56%. Runtime logs
+  show generation reached its 120-second deadline before the app logged HTTP
+  200, after the client had timed out. The 30-second p95 and 5% error targets
+  remain unmet; full latency and answer-quality evaluation are pending.
 - The upstream model is a preview checkpoint and has not passed the project's
   release evaluation gates in this quantization. Retrieval, deterministic
   tax calculations, and output guards still apply; this does not establish
@@ -111,7 +112,8 @@ repo. The production GPU image and Crane Cloud model settings are unchanged.
   Build logs show the image push and pgvector dense-leg check completed. The
   first live smoke did not complete under its previous 10-minute limit; a
   later run overlapped the next Space restart and recorded 7/9 HTTP 502s. The
-  readiness-gated run avoided restart errors but still timed out on 4/9 CPU
-  generations at the smoke client's 60-second limit (p95 60.188s, error rate
-  44.44%). The configured 30-second p95 and 5% error targets remain unmet.
+  readiness-gated runs avoided restart errors but timed out on 4/9 and 5/9 CPU
+  generations at the smoke client's 60-second limit (p95 60.188s and 60.121s;
+  error rates 44.44% and 55.56%). The configured 30-second p95 and 5% error
+  targets remain unmet.
 - Runbook: `App/docs/runbooks/hf-space-local-ttt.md`.

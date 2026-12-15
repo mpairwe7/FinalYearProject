@@ -61,13 +61,14 @@ guards in place.
 The PR smoke sends one English question per topic cluster against the public
 Space. It waits up to 15 minutes for both `/health` and `/ready` to return 200,
 so a deployment restart is not counted as a chat failure. The first rollout
-overlapped the Space restart and recorded seven HTTP 502 responses. A later
-readiness-gated run avoided restart errors but received only 5 of 9 responses;
-four requests exceeded the client's 60-second timeout. It recorded p95 60.188s
-and a 44.44% error rate. Runtime logs show local generation reaching the
-configured `LLM_DEADLINE_SECONDS=120` before the app logged HTTP 200, after the
-smoke client had timed out. The 65-minute workflow allows readiness and the
-full retry budget, but its 30-second p95 and 5% error targets remain unmet.
+overlapped the Space restart and recorded seven HTTP 502 responses. Two later
+readiness-gated runs avoided restart errors but received 5/9 and 4/9 responses;
+4–5 requests per run exceeded the client's 60-second timeout. Their p95 values
+were 60.188s and 60.121s, with error rates of 44.44% and 55.56%. Runtime logs
+show local generation reaching the configured `LLM_DEADLINE_SECONDS=120`
+before the app logged HTTP 200, after the smoke client had timed out. The
+65-minute workflow allows readiness and the full retry budget, but its
+30-second p95 and 5% error targets remain unmet.
 The smoke report is published even when those NFR targets fail, so inspect its
 NFR row before claiming performance acceptance. Full latency and
 response-quality acceptance remain pending.
