@@ -53,10 +53,15 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Security updates, strip unused build tools (npm/yarn/corepack) to eliminate CVEs in bundled CLI deps, and create non-root user
-# zlib1g (CVE-2026-85091) and libzstd1 (CVE-2026-124851): naming a package changes this layer, so a cached copy built before its fix is not reused.
+# Security updates, strip unused build tools (npm/yarn/corepack) to eliminate CVEs in bundled CLI deps, and create non-root user.
+# Naming fixed packages invalidates a cached layer when Debian publishes new errata:
+# CVE-2026-85091 (zlib1g), CVE-2026-124851 (libzstd1),
+# CVE-2026-53613 (util-linux family), and CVE-2026-136270 (glibc).
 RUN apt-get update && apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 && \
+    apt-get install -y --no-install-recommends --only-upgrade \
+        zlib1g libzstd1 \
+        bsdutils libblkid1 libmount1 libsmartcols1 libuuid1 mount util-linux util-linux-extra \
+        libc-bin libc6 && \
     rm -rf /var/lib/apt/lists/* && \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack && \
     groupadd --gid 10001 appuser && \

@@ -34,6 +34,12 @@ is also used by `replicate_secrets.py` when updating Space settings. The `api`
 target embeds both speech models; utility services such as the corpus indexer
 do not need the build secret.
 
+The OWASP ZAP CI smoke build sets `FETCH_POCKET_TTS=false` and
+`FETCH_SUNBIRD_ASR=false`: speech is disabled during that scan, so the job
+does not download gated multi-GB bundles or need `HF_TOKEN`. Normal Compose
+builds keep both fetches enabled by default; the environment overrides are
+available for other builds that only need the API without speech.
+
 For a direct shared Space-image build from the repository root, export
 `HF_TOKEN` in the shell first; `--secret` reads that host variable without
 adding it to Docker build args:

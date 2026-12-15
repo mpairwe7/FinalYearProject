@@ -459,6 +459,9 @@ jobs:
           API_PORT: "8087"
           APP_ENV: "development"
           WORKERS: "1"
+          # DAST only needs the API routes; omit the multi-GB gated speech bundles.
+          FETCH_POCKET_TTS: "false"
+          FETCH_SUNBIRD_ASR: "false"
         run: |
           # The api service lists no SPEECH_ENABLED or LLM_ENABLED, so only its env_file passes them in.
           printf 'SPEECH_ENABLED=false\nLLM_ENABLED=false\n' > App/.env

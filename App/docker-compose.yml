@@ -63,10 +63,10 @@ services:
       dockerfile: App/Dockerfile
       target: runtime
       args:
-        FETCH_POCKET_TTS: "true"
+        FETCH_POCKET_TTS: "${FETCH_POCKET_TTS:-true}"
         POCKET_TTS_VARIANT: ${POCKET_TTS_VARIANT:-int8}
         POCKET_TTS_REVISION: ${POCKET_TTS_REVISION:-main}
-        FETCH_SUNBIRD_ASR: "true"
+        FETCH_SUNBIRD_ASR: "${FETCH_SUNBIRD_ASR:-true}"
         SUNBIRD_ASR_REVISION: ${SUNBIRD_ASR_REVISION:-main}
       secrets:
         - hf_token
