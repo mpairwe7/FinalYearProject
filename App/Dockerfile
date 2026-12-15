@@ -112,7 +112,8 @@ ARG POCKET_TTS_VARIANT=int8
 ARG POCKET_TTS_REVISION=main
 ARG FETCH_SUNBIRD_ASR=false
 ARG SUNBIRD_ASR_REVISION=main
-RUN --mount=type=secret,id=hf_token,env=HF_TOKEN,required=false \
+RUN --mount=type=secret,id=hf_token,required=false \
+    if [ -f /run/secrets/hf_token ]; then export HF_TOKEN="$(cat /run/secrets/hf_token)"; fi && \
     if [ "${FETCH_POCKET_TTS}" = "true" ]; then \
         HF_HOME=/tmp/hf-cache POCKET_TTS_VARIANT="${POCKET_TTS_VARIANT}" \
         python /app/scripts/fetch_pocket_tts_onnx.py \

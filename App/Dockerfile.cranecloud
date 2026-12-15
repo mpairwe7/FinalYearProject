@@ -175,7 +175,8 @@ COPY App/scripts/fetch_sunbird_faster_whisper.py /app/scripts/fetch_sunbird_fast
 ARG POCKET_TTS_VARIANT=int8
 ARG POCKET_TTS_REVISION=main
 ARG SUNBIRD_ASR_REVISION=main
-RUN --mount=type=secret,id=hf_token,env=HF_TOKEN,required=false \
+RUN --mount=type=secret,id=hf_token,required=false \
+    if [ -f /run/secrets/hf_token ]; then export HF_TOKEN="$(cat /run/secrets/hf_token)"; fi && \
     HF_HOME=/tmp/hf-cache POCKET_TTS_VARIANT="${POCKET_TTS_VARIANT}" \
     python /app/scripts/fetch_pocket_tts_onnx.py \
         --output /app/models/sunflower-pocket-tts-multilingual-onnx \

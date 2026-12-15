@@ -38,9 +38,11 @@ Use option 3. `App/Dockerfile.cranecloud` downloads the int8 ONNX graphs and
 five default voice prompts during the shared Crane Cloud/HF image build.
 `App/Dockerfile` and `App/Dockerfile.gpu` support the same bundle for Compose
 serving builds. The Compose API enables it and passes `HF_TOKEN` only as a
-BuildKit secret. The CI image workflow does the same and requires the repository
-secret `HF_TOKEN`; its account must have accepted the model repository's access
-conditions.
+BuildKit secret. With the Dockerfile frontend pinned at 1.7, each build reads
+the mounted secret file at `/run/secrets/hf_token` inside the model-fetching
+`RUN` instead of using the newer secret-mount `env=` option. The CI image
+workflow does the same and requires the repository secret `HF_TOKEN`; its
+account must have accepted the model repository's access conditions.
 
 `app.speech.pocket_tts` runs the embedded files through sherpa-onnx and is the
 first batch TTS tier when `POCKET_TTS_ENABLED=true`. It uses one approved

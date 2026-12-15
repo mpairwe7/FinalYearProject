@@ -43,7 +43,9 @@ with the resolved commit and SHA-256 digests plus Apache-2.0 attribution.
 `App/Dockerfile.cranecloud` includes the model in the shared Crane Cloud/HF
 Space image. `App/Dockerfile` and the Compose API build can include it for
 local CPU serving. All builds pass `HF_TOKEN` only through the BuildKit secret
-`hf_token`; they never bake the credential into an image layer.
+`hf_token`; with the Dockerfile frontend pinned at 1.7, the build reads its
+mounted file at `/run/secrets/hf_token` inside the model-fetching `RUN`. The
+credential never enters an image layer.
 
 The generic and Crane Cloud dependency sets pin `huggingface-hub==1.31.0` and
 cap `fsspec` at 2026.6.0 to keep their locks compatible with the root
