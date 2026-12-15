@@ -53,6 +53,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY App/backend/requirements-cranecloud.lock.txt ./requirements-cranecloud.lock.txt
 RUN pip install --upgrade pip wheel setuptools && \
     pip install --require-hashes --only-binary :all: -r requirements-cranecloud.lock.txt && \
+    # pip is a build-time installer. Remove it and its vulnerable vendored
+    # setuptools copy from the venv that is copied into the runtime image.
+    pip uninstall -y pip setuptools wheel && \
     # Aggressive prune to keep image small.
     #
     # dist-info directories are deliberately KEPT. Deleting them saves a few MB
