@@ -79,6 +79,17 @@ torch==2.14.1
 accelerate>=1.2.0
 peft>=0.19.1
 bitsandbytes>=0.45.0
+# CPU ASR fallback chain and the baked Sunbird CTranslate2 primary for the HF Space.
+faster-whisper==1.2.1
+# Sunflower Pocket TTS ONNX — sherpa-onnx runs the embedded bundle on CPU;
+# Hugging Face Hub fetches gated speech artifacts during the image build.
+sherpa-onnx==2.0.4
+# Shared Hub pin: transformers 5.20–5.24 require >=1.31; keep the root and
+# serving dependency sets on a common version for CI's lock constraints.
+huggingface-hub==1.31.0
+# App/requirements.txt installs datasets==5.0.1, which caps fsspec at 2026.6.0;
+# keep the serving lock compatible with that shared CI environment.
+fsspec>=2023.5.0,<=2026.6.0
 lingua-language-detector>=2.0.0
 cryptography>=47.0.0
 

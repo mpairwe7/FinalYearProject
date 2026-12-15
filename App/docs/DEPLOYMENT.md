@@ -17,7 +17,7 @@ Covers the full stack: **FastAPI API**, **Next.js frontend**, **Qdrant vector DB
 Secrets that **must** be set before first deploy:
 
 ```bash
-HF_TOKEN=hf_...              # Hugging Face model download
+HF_TOKEN=hf_...              # Accept Pocket TTS conditions; used by image build and other gated-model features
 INDEX_API_KEY=<random-64>    # Protects /v1/index endpoint
 ```
 
@@ -26,6 +26,11 @@ Generate `INDEX_API_KEY`:
 ```bash
 openssl rand -hex 32
 ```
+
+The Pocket TTS image build receives `HF_TOKEN` only through a BuildKit secret,
+not a Docker build arg. The application may still use the token at runtime for
+other gated models or snapshot storage. See
+`App/docs/runbooks/hf-space-pocket-tts.md` for the access and image-build steps.
 
 ---
 

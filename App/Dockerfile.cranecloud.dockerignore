@@ -12,6 +12,8 @@
 !App/frontend/**
 !App/deploy/cranecloud/**
 !App/Dockerfile.cranecloud
+!App/scripts/fetch_pocket_tts_onnx.py
+!App/scripts/fetch_sunbird_faster_whisper.py
 !App/Model/bm25_state.json
 !App/Data/dataset/**
 # Validated JSONL corpora. These are generated (App/.gitignore excludes them),

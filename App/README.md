@@ -404,12 +404,15 @@ Audio Input (PCM16, 16 kHz)
   |
   v
 ASR Fallback Chain (local-first):
-  [1] Whisper + LoRA adapter (fine-tuned per-language: lg, sw, nyn)
+  [0] Sunbird/faster-whisper-51-african-languages (int8 CPU in Compose/HF images)
+      Explicit locale mapped through the baked language_map.json; auto-detect skips this tier
+  [1] Whisper-SALT (Transformers, when loaded; fallback for the CPU image)
+  [2] Whisper + LoRA adapter (fine-tuned per-language: lg, sw, nyn)
       Base: openai/whisper-small | Adapter: artifacts/speech/asr/whisper_lg/final
       LoRA config: r=16, alpha=32, targets: q/k/v/out/fc1/fc2 projections
-  [2] Local Sherpa ASR (ONNX, if model available)
-  [3] faster-whisper CTranslate2 int8 (offline, auto-downloads ~150MB)
-  [4] Sunbird cloud API (fallback, native Luganda STT)
+  [3] Local Sherpa ASR (ONNX, if model available)
+  [4] Generic faster-whisper CTranslate2 int8
+  [5] Sunbird / Workers AI cloud fallback
   |
   v
 Language Detection --> detected_lang
@@ -432,10 +435,11 @@ IF target_lang != "en":
     [3] Sunbird cloud (fallback)
   |
   v
-TTS Fallback Chain (local-first):
-  [1] Local Sherpa/Piper TTS (offline, if model available)
-  [2] edge-tts Microsoft neural voices (free, needs internet)
-  [3] Sunbird cloud TTS (native Luganda speaker voices, fallback)
+TTS Fallback Chain:
+  [1] Sunflower Pocket TTS ONNX (baked into CPU/HF Space images, offline)
+  [2] Orpheus streaming sidecar (GPU receptionist deployments)
+  [3] Local Spark-TTS-SALT / Sherpa / Piper voices when installed
+  [4] edge-tts, then Sunbird cloud TTS as resilience fallbacks
   |
   v
 Audio Output (WAV base64) + Text Reply
@@ -782,6 +786,11 @@ SPEECH_ENABLED=false uvicorn app.main:app --reload --port 8887
 | `SPEECH_ENABLED` | `true` | Master toggle for entire speech pipeline |
 | `SPEECH_ASR_BACKEND` | `auto` | `auto\|sherpa\|transformers\|mock` |
 | `SPEECH_TTS_BACKEND` | `auto` | `auto\|sherpa\|piper\|mock` |
+| `POCKET_TTS_ENABLED` | `false` in source runs; enabled in model-baked images | Try the embedded Sunflower Pocket ONNX model before other TTS tiers |
+| `POCKET_TTS_MODEL_DIR` | `/app/models/sunflower-pocket-tts-multilingual-onnx` | Directory containing the baked ONNX graphs and voice prompts |
+| `FLAG_SUNBIRD_FASTER_WHISPER` | `false` in source runs; enabled in Compose/HF CPU images | Lead ASR with the embedded 51-language Sunbird CTranslate2 model when an explicit locale is provided |
+| `SUNBIRD_FASTER_WHISPER_MODEL_DIR` | `/app/models/faster-whisper-51-african-languages` | Directory containing `model.bin`, tokenizer files, and `language_map.json` |
+| `SUNBIRD_FASTER_WHISPER_CPU_THREADS` | `4` | CPU threads used by the embedded primary ASR model |
 | `SPEECH_MT_BACKEND` | `prompted` | `prompted` (Qwen3) / `auto` (MADLAD+LoRA) / `mock` |
 | `SPEECH_MAX_CONCURRENCY` | `4` | Speech executor thread pool size |
 | `SPEECH_DEADLINE_S` | `120` | Hard wall-clock timeout per speech inference |
@@ -866,7 +875,7 @@ Next.js 16 + React 19 PWA with SSE streaming, voice modal, and IEEE evaluation d
   Luganda, 5 Acholi, 5 Runyankole, 2 Swahili native Sunbird speakers, each with
   its own in-panel preview), served by `GET /v1/speech/voices`
 - Real TTS via edge-tts Microsoft neural / Sunbird native voices (fallback)
-- ASR via Whisper+LoRA (fine-tuned Luganda, local-first) + Sunbird cloud fallback
+- ASR via Sunbird faster-whisper CPU in the Compose/HF images, then the configured local and cloud fallback chain
 - Translation via Qwen3-8B prompted MT (local) + Sunbird NLLB (fallback)
 - Listen button on every reply + auto-narrate toggle
 - Complete voice chat compound pipeline (ASR -> MT -> LLM -> MT -> TTS)
@@ -1148,13 +1157,18 @@ The frontend is containerised and deployed via Docker Hub (see `App/frontend/Doc
 | `SPEECH_ENABLED` | Enable speech subsystem on startup | `true` |
 | `SPEECH_ASR_BACKEND` | ASR backend (`auto`/`sherpa`/`transformers`/`mock`) | `auto` |
 | `SPEECH_TTS_BACKEND` | TTS backend (`auto`/`sherpa`/`piper`/`mock`) | `auto` |
+| `POCKET_TTS_ENABLED` | Try the embedded Sunflower Pocket ONNX model first | `true` in the HF Space/serving images |
+| `POCKET_TTS_VARIANT` | Baked ONNX graph variant (`int8` or `fp32`) | `int8` |
+| `FLAG_SUNBIRD_FASTER_WHISPER` | Use embedded Sunbird faster-whisper as primary CPU ASR | `true` in the HF Space/Compose CPU images |
+| `SUNBIRD_FASTER_WHISPER_MODEL_DIR` | Baked CTranslate2 model directory | `/app/models/faster-whisper-51-african-languages` |
+| `SUNBIRD_FASTER_WHISPER_CPU_THREADS` | CPU threads for that ASR model | `4` |
 | `SPEECH_MT_BACKEND` | MT backend: `prompted` (Qwen3) / `auto` (MADLAD) / `mock` | `prompted` |
 | `SPEECH_DEADLINE_S` | Hard deadline per speech call (seconds) | `120` |
 | `SPEECH_MAX_CONCURRENCY` | Bounded speech thread-pool size | `4` |
 | `SPEECH_EN_VOICE` | English TTS voice name | `en_US-lessac-medium` |
 | `SPEECH_LG_VOICE` | Luganda TTS voice name | `luganda-vits-v1` |
 | `WHISPER_ADAPTER_PATH` | Whisper LoRA adapter for Luganda ASR (legacy) | _unset_ |
-| `WHISPER_ADAPTER_LG` | Whisper+LoRA adapter (Luganda) — primary ASR backend | `artifacts/speech/asr/whisper_lg/final` |
+| `WHISPER_ADAPTER_LG` | Whisper+LoRA adapter (Luganda) — ASR fallback when loaded | `artifacts/speech/asr/whisper_lg/final` |
 | `WHISPER_ADAPTER_SW` | Whisper+LoRA adapter (Swahili) | _unset_ |
 | `WHISPER_ADAPTER_NYN` | Whisper+LoRA adapter (Runyankole) | _unset_ |
 | `WHISPER_DEVICE` | Whisper device: `cpu`, `auto`, or `cuda[:index]`; production compose pins CPU | `cpu` |
@@ -1171,7 +1185,7 @@ All speech subsystems prioritize local inference models over cloud APIs.
 Sunbird AI cloud is the final fallback when local backends are unavailable.
 
 ```
-ASR: Whisper+LoRA (local) -> Sherpa (local) -> faster-whisper (local) -> Sunbird (cloud)
+ASR: Sunbird faster-whisper int8 CPU (Compose/HF, explicit locale) -> Whisper-SALT/Whisper+LoRA when loaded -> Sherpa -> generic faster-whisper -> configured Sunbird/Workers AI cloud
 TTS: Sherpa/Piper (local) -> edge-tts (internet) -> Sunbird (cloud)
 MT:  Qwen3-8B prompted (local) -> MADLAD+LoRA (local) -> Sunbird (cloud)
 LLM: Qwen3-8B (local) — always local, no cloud fallback

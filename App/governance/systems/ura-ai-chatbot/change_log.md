@@ -6,6 +6,7 @@ request that makes the change.
 
 | Date | Kind | Change | Record |
 | --- | --- | --- | --- |
+| 2026-12-15 | Model | HF Space and Compose CPU images lead ASR with Sunbird's 51-language faster-whisper export on CPU/int8; existing recognizers remain fallbacks. | [ADR-0073](../../../docs/adr/0073-sunbird-faster-whisper-primary-for-cpu-images.md) |
 | 2026-11-18 | Prompt (layout) | Every system prompt moves into `App/backend/app/prompts/`, one module per area. The text does not change. | [ADR-0060](../../../docs/adr/0060-observability-memory-and-prompt-packages.md) |
 | 2026-12-01 | Model (vendor) | Google routes every `gemini-2.5-flash` request to Gemini 3.5 Flash-Lite. `providers/config.py` still names `gemini-2.5-flash` as a default. Scheduled by Google, not by this project. | [Google Gemini API](../../vendors/google-gemini-api/README.md) |
 | 2026-11-15 | Prompt (layout) | The answer prompts move from `rag/generator.py` into `rag/prompt_builder.py`. The text does not change. | [ADR-0056](../../../docs/adr/0056-rag-package-layout.md) |

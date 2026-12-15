@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Replicate the Crane Cloud app's runtime env into the HF Space as secrets,
-giving the Space full parity (Sunbird speech + Gemini/Cloudflare translation+LLM).
+with its embedded Sunflower Pocket TTS and Sunbird CPU ASR selected as primary.
 
 Run it YOURSELF (it moves your own secrets to your own Space):
 
@@ -80,6 +80,16 @@ def main():
     merged = dict(cc_env)
     merged["CORS_ORIGINS"] = SPACE_URL    # Space origin for the browser UI
     merged["USE_DOH"] = "false"           # HF has native DNS; skip the DoH shim
+    merged["SPEECH_ENABLED"] = "true"     # the Space ships local ASR and TTS bundles
+    # TTS weights and voice prompts are baked into the image. Do not inherit a
+    # Crane Cloud toggle that could leave this Space on the hosted TTS route.
+    merged["POCKET_TTS_ENABLED"] = "true"
+    merged["POCKET_TTS_MODEL_DIR"] = "/app/models/sunflower-pocket-tts-multilingual-onnx"
+    merged["POCKET_TTS_VARIANT"] = "int8"
+    merged["POCKET_TTS_NUM_THREADS"] = "2"
+    merged["FLAG_SUNBIRD_FASTER_WHISPER"] = "true"
+    merged["SUNBIRD_FASTER_WHISPER_MODEL_DIR"] = "/app/models/faster-whisper-51-african-languages"
+    merged["SUNBIRD_FASTER_WHISPER_CPU_THREADS"] = "4"
 
     ok, fail = [], []
     for k, v in merged.items():

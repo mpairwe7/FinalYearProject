@@ -1821,17 +1821,13 @@ def speech_health(
 def speech_voices(_ctx: AuthContext = Depends(optional_user)) -> dict:
     """The narration voices a caller may choose, per locale.
 
-    Served rather than hardcoded in the client for one reason: the client cannot
-    know which speakers this deployment can actually reach. The Ugandan voices
-    come from Sunbird's catalog and only work when Sunbird is configured; the
-    English ones are edge-tts neural voices that need no key. A picker built
-    from a hardcoded list would keep offering voices after the backend lost the
-    ability to serve them, and the person choosing one would get an English
-    fallback reading Luganda with nothing to say why.
+    Served rather than hardcoded in the client because the voices depend on
+    which local model and cloud providers are available in this deployment.
 
     `default: true` marks the speaker used when a caller names none.
     """
     from .speech import orpheus_tts
+    from .speech import pocket_tts
     from .providers import sunbird
     from .speech.speech_service import en_edge_voice_choices
 
@@ -1856,13 +1852,14 @@ def speech_voices(_ctx: AuthContext = Depends(optional_user)) -> dict:
             }
             for tag in tags
         ]
+        pocket_entry = pocket_tts.catalog_entry(locale)
+        if pocket_entry:
+            entries.insert(0, pocket_entry)
         if entries:
             voices.setdefault(locale, []).extend(entries)
 
-    # English also has the edge-tts neural voices, which are what actually
-    # serves English (Sunbird's English voice is a last resort) — so they are
-    # listed first and one of them is the English default.
-    # The deployment's configured voice leads, then the rest of the choices.
+    # English also has the edge-tts neural voices as a fallback. Pocket TTS
+    # stays first when its embedded model is present and available.
     # This is the same list resolve_edge_voice() accepts, so every English voice
     # offered here is one synthesis will actually use.
     edge_entries = [
@@ -1875,16 +1872,21 @@ def speech_voices(_ctx: AuthContext = Depends(optional_user)) -> dict:
         }
         for name in en_edge_voice_choices()
     ]
-    voices["en"] = edge_entries + voices.get("en", [])
+    english_entries = voices.get("en", [])
+    pocket_english = [entry for entry in english_entries if entry["provider"] == "sunflower_pocket_tts"]
+    voices["en"] = pocket_english + edge_entries + [
+        entry for entry in english_entries if entry["provider"] != "sunflower_pocket_tts"
+    ]
 
-    # Exactly one default per locale, decided here rather than per-provider.
-    # Marking each provider's own default gave English two (edge's Aria and
-    # Sunbird's salt_eng_0001), and a picker showing two "default" chips has to
-    # pick one arbitrarily. The head of the list is the speaker the synthesis
-    # chain actually reaches first, which is what "default" has to mean.
+    # At most one default per locale. Pick the first voice the active image can
+    # actually serve, so a missing embedded model cannot become an unavailable
+    # default ahead of edge-tts or a configured cloud provider. If no provider
+    # is available, retain the first catalog choice as the deterministic default
+    # and leave its `available` field false.
     for entries in voices.values():
+        first_available = next((i for i, entry in enumerate(entries) if entry["available"]), 0)
         for i, entry in enumerate(entries):
-            entry["default"] = i == 0
+            entry["default"] = i == first_available
 
     return {"voices": voices, "sunbird_configured": sunbird_ready}
 

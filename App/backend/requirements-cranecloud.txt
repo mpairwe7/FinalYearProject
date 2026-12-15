@@ -93,12 +93,23 @@ boto3>=1.43.114
 # DNS; this resolves external hostnames via 1.1.1.1 over TCP/443 when USE_DOH=true.
 dnspython>=2.9.0
 
-# Cloud neural TTS — edge-tts (Microsoft neural voices) for English and other
-# non-Luganda speech. Pure-Python + aiohttp (a few MB), so it fits this slim
-# CPU image where the Piper/sherpa stack is omitted. Without it the TTS chain
-# falls through to Sunbird's non-English voice for English (poor quality). The
-# English voice is configurable via SPEECH_EN_EDGE_VOICE (default en-US-AriaNeural).
+# CTranslate2 Whisper inference for the image-baked Sunbird ASR model and the
+# generic faster-whisper fallback.
+faster-whisper==1.2.1
+
+# Local CPU TTS for the embedded Sunflower Pocket ONNX model. sherpa-onnx's
+# wheel bundles its native runtime; soundfile reads the baked reference voices.
+sherpa-onnx==2.0.4
+soundfile>=0.12.0
+# Hugging Face Hub downloads gated speech artifacts during the image build;
+# runtime inference reads the copied files. Keep this aligned across installs.
+huggingface-hub==1.31.0
+# App/requirements.txt installs datasets==5.0.1, which caps fsspec at 2026.6.0;
+# keep the serving lock compatible with that shared CI environment.
+fsspec>=2023.5.0,<=2026.6.0
+
+# Cloud neural TTS fallback — edge-tts (Microsoft neural voices) for cases
+# where the local model is disabled or unavailable.
 edge-tts>=7.3.1,<8
 # Native libsndfile container decoder (MP3/OGG/WAV/FLAC) so Call Receptionist
 # UraSpeechTTS can decode 24 kHz edge-tts MP3 into 16 kHz PCM16 frames without ffmpeg/scipy.
-soundfile>=0.12.0

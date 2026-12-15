@@ -33,7 +33,7 @@ calls) + Next.js standalone + a loopback sparse Qdrant sidecar` under
 | WS endpoint | `wss://ura-chatbot-6318a1b5.renu-01.cranecloud.io/v2/chat/stream` |
 | Crane Cloud project | URA Chatbot (`10c4afe6-8083-422e-bf96-339991891de8`) |
 | Crane Cloud app ID | `b01219c6-9555-41e2-84c3-f15d764fb938` |
-| Image (verified) | `landwind/ura-chatbot:cranecloud-test` (public, 675 MB) |
+| Image (historical) | `landwind/ura-chatbot:cranecloud-test` (public, 675 MB before embedded speech models) |
 | Container port | `8080` (nginx) → internal `8081` (uvicorn chat), `8082` (uvicorn calls) + `3000` (Next.js standalone) |
 | Cluster | RENU (`9e81a70e-8460-4e5d-b0a8-17abcac30f68`) |
 | Source | `App/` subtree of `github.com/mpairwe7/FinalYearProject` |
@@ -70,7 +70,8 @@ CRANE CLOUD (single container, port 8080)
 │  ├─ uvicorn-calls :8082 (same app, role calls, 1 worker)   │
 │  └─ node :3000    (Next.js standalone build)               │
 │                                                            │
-│ Baked-in: Qdrant storage, BM25 state, knowledge base       │
+│ Baked-in: Qdrant storage, BM25, knowledge base, speech     │
+│          Pocket TTS and Sunbird faster-whisper ASR         │
 │ External: vLLM endpoint OR Groq API for LLM generation     │
 └────────────────────────────────────────────────────────────┘
 ```
@@ -107,17 +108,26 @@ sibling image from 5.5 GB to 1.2 GB). Three stages:
 |---|---|---|
 | 1. Python builder | `python:3.11-slim-bookworm` (digest-pinned; Dependabot bumps it) | Install backend deps into `/opt/venv`, aggressive cleanup (`__pycache__`, `App/tests/`, `*.dist-info`) |
 | 2. Frontend builder | `node:24-bookworm-slim` + Bun 1.4.3 binary (both digest-pinned; versions from `App/frontend/.nvmrc` / `.bun-version`) | `bun install --frozen-lockfile && bun run build` (Next.js standalone output) |
-| 3. Runtime | `python:3.11-slim-bookworm` (digest-pinned; Dependabot bumps it) | Add nginx + supervisord, copy the Node 24 binary from stage 2, `/opt/venv` and Next.js `.next/standalone`, bake BM25 state and knowledge base into `/app` |
+| 3. Runtime | `python:3.11-slim-bookworm` (digest-pinned; Dependabot bumps it) | Add nginx + supervisord, copy the Node 24 binary from stage 2, `/opt/venv` and Next.js `.next/standalone`, and bake BM25 state, knowledge base, ASR and TTS into `/app` |
 
 Build the image locally:
 
 ```bash
 # From the repository root: the Dockerfile copies App/... paths.
-docker build -t landwind/ura-chatbot:latest -f App/Dockerfile.cranecloud .
+docker buildx build --load --secret id=hf_token,env=HF_TOKEN \
+  -t landwind/ura-chatbot:latest -f App/Dockerfile.cranecloud .
 
-# Verify size — should be <1.5 GB after cleanup
+# The Pocket TTS bundle adds about 146 MB plus speaker prompts. The embedded
+# faster-whisper ASR bundle adds about 3.09 GB of fp16 CTranslate2 weights;
+# runtime CPU inference requests int8 compute.
 docker images landwind/ura-chatbot:latest --format '{{.Size}}'
 ```
+
+The build token must belong to an account that accepted the gated Sunflower
+Pocket TTS and faster-whisper ASR repository conditions. It is consumed through
+BuildKit and is not present in the final image. `POCKET_TTS_REVISION` and
+`SUNBIRD_ASR_REVISION` can select Hub revisions; both downloaders record the
+resolved commit and file hashes in their model manifests.
 
 Test the bundled image before pushing:
 
@@ -568,9 +578,9 @@ bash scripts/release_gate.sh
 
 # 2. Rebuild BM25 state (Section 6) and commit the updated JSON
 
-# 3. Build and push the Crane Cloud image (from the repository root)
-docker build -t landwind/ura-chatbot:latest -f App/Dockerfile.cranecloud .
-docker push landwind/ura-chatbot:latest
+# 3. Build and push the Crane Cloud/HF Space image (from the repository root)
+docker buildx build --push --secret id=hf_token,env=HF_TOKEN \
+  -t landwind/ura-chatbot:latest -f App/Dockerfile.cranecloud .
 
 # 4. Crane Cloud dashboard: create/update app
 #    - Image: landwind/ura-chatbot:latest
