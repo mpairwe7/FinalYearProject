@@ -1,7 +1,7 @@
 # Orpheus-3B TTS sidecar for the receptionist's Luganda voice.
 # vLLM brings its own torch/transformers; that is why this is a separate
 # image rather than a dependency of the api image. See app.py's docstring.
-FROM vllm/vllm-openai:v0.17.1@sha256:0dc46f74eb0e630675d83101dc66c6441c4475cceedcf9235ee42b87c3affd23
+FROM vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
 
 COPY requirements.txt /srv/requirements.txt
 RUN pip install --no-cache-dir -r /srv/requirements.txt
