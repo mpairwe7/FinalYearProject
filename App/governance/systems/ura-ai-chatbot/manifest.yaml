@@ -842,6 +842,11 @@ aibom_inventory:
       pending: "Pages captured before ADR-0023 carry no provenance (source_kind unverified) until the first full crawl re-reads them"
       known_deviation: "robots.txt is read last on URA's hosts and cached beyond RFC 9309's 24-hour SHOULD, because requesting it first gets the caller's address dropped (G413, G414)"
   speech_frameworks:
+    - id: "fsspec"
+      version: "2026.6.0"
+      evidence: "App/backend/requirements.lock.txt; App/backend/requirements-cranecloud.lock.txt; ADR-0073"
+      compatibility: "Capped at the newest release allowed by datasets==5.0.1 so the generic and Crane Cloud serving locks remain installable with the root requirements."
+      limitations: "The lock releases this cap when the root datasets constraint moves."
     - id: "huggingface-hub"
       version: "1.31.0"
       evidence: "App/requirements.txt; App/backend/requirements.lock.txt; App/backend/requirements-cranecloud.lock.txt; ADR-0073"

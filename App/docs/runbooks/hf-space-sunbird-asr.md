@@ -18,9 +18,10 @@ is not stored in the image. Compose downloads both speech bundles when it
 builds the `api` service:
 
 The generic backend and Crane Cloud dependency sets pin
-`huggingface-hub==1.31.0`, matching the root application requirement so CI and
-image builds resolve the same Hub release. Inference uses the baked files and
-does not need a Hub token.
+`huggingface-hub==1.31.0` and cap `fsspec` at 2026.6.0. The cap matches
+`datasets==5.0.1` in the root requirements so CI and image builds can share
+the lock constraints. Speech inference uses baked files and does not need a
+Hub token.
 
 ```bash
 cd App
