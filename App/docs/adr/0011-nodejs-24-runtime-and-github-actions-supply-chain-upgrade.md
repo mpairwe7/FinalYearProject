@@ -69,6 +69,7 @@ An audit of the merged branch checked every pinned SHA against its upstream tag;
 | A10 (2026-10-23) | Dependabot auto-merge used `gh pr merge --auto` on a `dev` that requires no status checks, so it merged red PRs at once. #633 left `dev` uninstallable that way (gap register G239, G240). | Auto-merge is enabled only when the base branch requires status checks. Otherwise the PR waits for a person. Requiring the CI checks on `dev` and `main` restores auto-merge, and is the owner's decision. |
 | A11 (2026-10-23) | The backend dependency audit ran on Python 3.11 against a 3.14 file. It could not resolve, and the gate read the missing report as a pass (G241). | Each requirements file is audited on its own Python. A missing, unreadable or empty report fails the gate. |
 | A12 (2026-12-15) | PR checks with `persist-credentials: false` attempted a later anonymous fetch of the private base branch, and Gitleaks could not list PR commits with contents-only permissions. | Image Scan Scope reads changed filenames through the pull-request files API; the image-scope and Gitleaks jobs receive only `pull-requests: read` in addition to contents read. Checkouts continue to remove credentials. |
+| A13 (2026-12-15) | The Trivy image build reused a pinned Debian layer with new high findings in `util-linux` and `glibc`; its existing `dist-upgrade` could not refresh that cached layer. | Add the affected packages to the explicit upgrade list so Docker invalidates the old layer and applies the available Bookworm security fixes. |
 
 ## Confirmation
 
