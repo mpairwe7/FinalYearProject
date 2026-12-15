@@ -6,7 +6,7 @@ request that makes the change.
 
 | Date | Kind | Change | Record |
 | --- | --- | --- | --- |
-| 2026-12-15 | Evaluation | Initial HF Space smoke overlapped a deployment restart (7/9 HTTP 502s); logs also show local generation reaching its 120-second deadline. Smoke now waits for readiness, and stable latency and quality gates remain pending. | [ADR-0074](../../../docs/adr/0074-hf-space-local-sunflower-gguf-primary.md) |
+| 2026-12-15 | Evaluation | Readiness-gated HF Space smoke avoided restart errors but timed out on 4/9 requests at 60 seconds (p95 60.188s, 44.44% errors); runtime logs show local generation reaching its 120-second deadline. The 30-second p95 and 5% error targets remain unmet. | [ADR-0074](../../../docs/adr/0074-hf-space-local-sunflower-gguf-primary.md) |
 | 2026-12-15 | Model | HF Space TTT now leads with the supplied Sunflower-Qwen3.5-9B Q4_K_M GGUF served locally by CPU llama.cpp; GPU and Crane Cloud model paths are unchanged. | [ADR-0074](../../../docs/adr/0074-hf-space-local-sunflower-gguf-primary.md) |
 | 2026-12-15 | Model | HF Space and Compose CPU images lead ASR with Sunbird's 51-language faster-whisper export on CPU/int8; existing recognizers remain fallbacks. | [ADR-0073](../../../docs/adr/0073-sunbird-faster-whisper-primary-for-cpu-images.md) |
 | 2026-11-18 | Prompt (layout) | Every system prompt moves into `App/backend/app/prompts/`, one module per area. The text does not change. | [ADR-0060](../../../docs/adr/0060-observability-memory-and-prompt-packages.md) |
