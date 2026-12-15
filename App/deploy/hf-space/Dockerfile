@@ -818,6 +818,9 @@ RUN set -eux; \
     find /tmp/llama.cpp/build -name 'lib*.so*' -exec cp -P '{}' /opt/llama.cpp/ ';'
 
 FROM landwind/ura-chatbot:sha-e662f87
+# Call rooms live in this process; a second replica would split calls across
+# workers that cannot see each other's room state (G36, G306).
+ENV VOICE_RECEPTIONIST_REPLICAS=1
 
 # The GGUF is already hosted in a separate public model repo under the same
 # account. Pin its commit and checksum so it does not consume the Space repo's
@@ -855,12 +858,6 @@ ENV LLM_BACKEND=vllm \
     VLLM_HTTP_TIMEOUT=120 \
     LLM_DEADLINE_SECONDS=120 \
     LLM_TOTAL_BUDGET_SECONDS=150
-
-# One replica serves the Space. Call rooms live in the memory of the call process,
-# and this is the declaration the receptionist's production gate asks for before it
-# will treat "no room here" as "no live call" (G36, G306). Not a scaling setting:
-# a second replica would split calls across processes that cannot see each other.
-ENV VOICE_RECEPTIONIST_REPLICAS=1
 
 # Gate the pin on the two embedded stores this Space depends on: a Qdrant
 # collection seeded from the FAQ JSONL corpus, and an embedded Redis.
