@@ -45,6 +45,11 @@ Space image. `App/Dockerfile` and the Compose API build can include it for
 local CPU serving. All builds pass `HF_TOKEN` only through the BuildKit secret
 `hf_token`; they never bake the credential into an image layer.
 
+The generic and Crane Cloud dependency sets pin `huggingface-hub==1.31.0` and
+keep their locks aligned with the root application requirements. The image
+build uses Hub to download the gated artifacts; inference reads the baked
+model files locally.
+
 When the `sunbird_faster_whisper` registry flag is on, the ASR chain tries the
 embedded model first using `WhisperModel(model_dir, device="cpu",
 compute_type="int8", cpu_threads=4, local_files_only=True)`. The service maps

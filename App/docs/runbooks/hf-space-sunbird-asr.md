@@ -17,6 +17,11 @@ BuildKit secret; local Docker builds use the same secret mechanism. The token
 is not stored in the image. Compose downloads both speech bundles when it
 builds the `api` service:
 
+The generic backend and Crane Cloud dependency sets pin
+`huggingface-hub==1.31.0`, matching the root application requirement so CI and
+image builds resolve the same Hub release. Inference uses the baked files and
+does not need a Hub token.
+
 ```bash
 cd App
 read -rsp "Hugging Face token: " HF_TOKEN

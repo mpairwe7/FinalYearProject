@@ -101,9 +101,9 @@ faster-whisper==1.2.1
 # wheel bundles its native runtime; soundfile reads the baked reference voices.
 sherpa-onnx==2.0.4
 soundfile>=0.12.0
-# Hugging Face Hub is used only in the image build to download the gated model;
-# the runtime synthesizes offline from the copied files.
-huggingface-hub>=2.4.0,<3.0
+# Hugging Face Hub downloads gated speech artifacts during the image build;
+# runtime inference reads the copied files. Keep this aligned across installs.
+huggingface-hub==1.31.0
 
 # Cloud neural TTS fallback — edge-tts (Microsoft neural voices) for cases
 # where the local model is disabled or unavailable.

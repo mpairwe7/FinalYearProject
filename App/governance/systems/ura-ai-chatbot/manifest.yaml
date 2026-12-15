@@ -842,6 +842,11 @@ aibom_inventory:
       pending: "Pages captured before ADR-0023 carry no provenance (source_kind unverified) until the first full crawl re-reads them"
       known_deviation: "robots.txt is read last on URA's hosts and cached beyond RFC 9309's 24-hour SHOULD, because requesting it first gets the caller's address dropped (G413, G414)"
   speech_frameworks:
+    - id: "huggingface-hub"
+      version: "1.31.0"
+      evidence: "App/requirements.txt; App/backend/requirements.lock.txt; App/backend/requirements-cranecloud.lock.txt; ADR-0073"
+      compatibility: "Shared pin for the app and CPU serving requirements; BuildKit-only downloads of gated speech artifacts are recorded with resolved revisions and file hashes in the image."
+      limitations: "The embedded speech model inference uses local image files and does not need a Hub credential."
     - id: "faster-whisper"
       version: "1.2.1"
       evidence: "App/backend/requirements-cranecloud.lock.txt; App/backend/app/speech/speech_service.py; ADR-0073"
