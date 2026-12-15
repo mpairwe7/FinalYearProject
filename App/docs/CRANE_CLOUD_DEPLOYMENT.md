@@ -108,7 +108,7 @@ sibling image from 5.5 GB to 1.2 GB). Three stages:
 |---|---|---|
 | 1. Python builder | `python:3.11-slim-bookworm` (digest-pinned; Dependabot bumps it) | Install backend deps into `/opt/venv`, aggressive cleanup (`__pycache__`, `App/tests/`, `*.dist-info`) |
 | 2. Frontend builder | `node:24-bookworm-slim` + Bun 1.4.3 binary (both digest-pinned; versions from `App/frontend/.nvmrc` / `.bun-version`) | `bun install --frozen-lockfile && bun run build` (Next.js standalone output) |
-| 3. Runtime | `python:3.11-slim-bookworm` (digest-pinned; Dependabot bumps it) | Add nginx + supervisord, copy the Node 24 binary from stage 2, `/opt/venv` and Next.js `.next/standalone`, and bake BM25 state, knowledge base, ASR and TTS into `/app` |
+| 3. Runtime | `python:3.11-slim-bookworm` (digest-pinned; Dependabot bumps it) | Add nginx + supervisord, remove unused base Python packaging tools (the app runs from `/opt/venv`), copy the Node 24 binary from stage 2, `/opt/venv` and Next.js `.next/standalone`, and bake BM25 state, knowledge base, ASR and TTS into `/app` |
 
 Build the image locally:
 

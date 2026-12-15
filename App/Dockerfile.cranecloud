@@ -156,6 +156,12 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/dpkg.log
 
+# Runtime dependencies live in /opt/venv. Remove the base interpreter's unused
+# packaging tools and their bundled vulnerable metadata (setuptools, wheel,
+# jaraco.context); the app never installs packages at runtime.
+RUN /usr/local/bin/python -m pip uninstall -y pip setuptools wheel && \
+    rm -rf /usr/local/lib/python3.11/site-packages/*
+
 # Bring in the Node.js 24 LTS runtime binary from Stage 2 (avoids mutable deb.nodesource.com curl | bash).
 COPY --from=frontend-builder /usr/local/bin/node /usr/local/bin/node
 
