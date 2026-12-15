@@ -6,3 +6,6 @@ httpx>=0.28.1,<0.29
 numpy>=2.5.4,<3
 Pillow>=13.0.0
 easyocr>=1.7.2,<2
+# EasyOCR declares torch and torchvision as unconstrained dependencies. The
+# OCR Dockerfile installs the matched CPU-only wheels before this file; keep
+# that install step and its CUDA-free build assertion in sync when upgrading.

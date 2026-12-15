@@ -788,13 +788,76 @@
 # Pin to an immutable sha tag. Bump this line to roll the Space to a newer
 # image. RECEPTIONIST_ALLOW_CLOUD_LLM (final-stage ENV) takes effect in the base
 # image once this pin moves to an image built with the call-scope gate.
-FROM landwind/ura-chatbot:sha-e662f87
 
-# One replica serves the Space. Call rooms live in the memory of the call process,
-# and this is the declaration the receptionist's production gate asks for before it
-# will treat "no room here" as "no live call" (G36, G306). Not a scaling setting:
-# a second replica would split calls across processes that cannot see each other.
+# The shared runtime removes pip after building its locked application venv.
+# Mount the project's pinned uv binary only for overlay dependency installs so
+# no package installer is copied into the final CPU image.
+FROM ghcr.io/astral-sh/uv:0.7.22@sha256:629240833dd25d03949509fc01ceff56ae74f5e5f0fd264da634dd2f70e9cc70 AS uv-binary
+
+# Build llama.cpp from the pinned Qwen3.5-capable release on the same Debian
+# base as the application image. This avoids copying an Ubuntu-linked binary
+# into the Debian runtime.
+FROM python:3.11-slim-bookworm@sha256:f06d01d4ba3f8ad5af45a3ec87df19c1d317d8e8961edc0fabda61811af6f7cf AS llama-cpp-builder
+ARG LLAMA_CPP_TAG=b13263
+RUN set -eux; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential cmake git libssl-dev; \
+    rm -rf /var/lib/apt/lists/*; \
+    git clone --depth 1 --branch "${LLAMA_CPP_TAG}" https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp; \
+    cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DGGML_NATIVE=OFF \
+        -DGGML_CPU_ALL_VARIANTS=ON \
+        -DGGML_BACKEND_DL=ON \
+        -DLLAMA_BUILD_TESTS=OFF \
+        -DLLAMA_CURL=OFF; \
+    cmake --build /tmp/llama.cpp/build --target llama-server --parallel 2; \
+    mkdir -p /opt/llama.cpp; \
+    install -m 0755 /tmp/llama.cpp/build/bin/llama-server /opt/llama.cpp/llama-server; \
+    find /tmp/llama.cpp/build -name 'lib*.so*' -exec cp -P '{}' /opt/llama.cpp/ ';'
+
+FROM landwind/ura-chatbot:sha-e662f87
+# Call rooms live in this process; a second replica would split calls across
+# workers that cannot see each other's room state (G36, G306).
 ENV VOICE_RECEPTIONIST_REPLICAS=1
+
+# The GGUF is already hosted in a separate public model repo under the same
+# account. Pin its commit and checksum so it does not consume the Space repo's
+# 1 GB storage quota and cannot drift between builds.
+COPY --from=llama-cpp-builder /opt/llama.cpp /opt/llama.cpp
+# checkov:skip=CKV_DOCKER_4: Remote model fetch uses Docker's SHA-256 checksum support; COPY cannot fetch remote URLs.
+ADD --chmod=0644 --checksum=sha256:ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc \
+    https://huggingface.co/landwind22/ssra-assist-sunflower-qwen3.5-9b-q4-k-m/resolve/d35ef9911900abbdd8890598148cc4bc8638ddc8/Sunflower-Qwen3.5-9B-Q4_K_M.gguf \
+    /app/models/sunflower-qwen3.5-9b-q4_k_m/model.gguf
+ENV LD_LIBRARY_PATH=/opt/llama.cpp
+RUN set -eux; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libgomp1; \
+    rm -rf /var/lib/apt/lists/*; \
+    test -x /opt/llama.cpp/llama-server; \
+    /opt/llama.cpp/llama-server --version; \
+    printf '%s  %s\n' \
+        'ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc' \
+        '/app/models/sunflower-qwen3.5-9b-q4_k_m/model.gguf' | sha256sum -c -; \
+    printf '%s\n' \
+        '{"model":"Sunbird/Sunflower-Qwen3.5-9B","artifact":"model.gguf","source_repo":"landwind22/ssra-assist-sunflower-qwen3.5-9b-q4-k-m","source_revision":"d35ef9911900abbdd8890598148cc4bc8638ddc8","format":"GGUF Q4_K_M","bytes":5681011936,"sha256":"ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc","license":"Apache-2.0","llama_cpp_tag":"b13263"}' \
+        > /app/models/sunflower-qwen3.5-9b-q4_k_m/model_manifest.json
+
+# The GGUF is the local primary for all five app locales. llama.cpp exposes
+# the OpenAI-compatible endpoint consumed by the existing vLLM client.
+ENV LLM_BACKEND=vllm \
+    LLM_PRIMARY_BACKEND=local \
+    LLM_MODEL=Sunbird/Sunflower-Qwen3.5-9B \
+    LLM_MODEL_REVISION=sha256:ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc \
+    MODEL_T1=Sunbird/Sunflower-Qwen3.5-9B \
+    VLLM_BASE_URL=http://127.0.0.1:18011/v1 \
+    LLM_CONTEXT_WINDOW=8192 \
+    LLM_MAX_TOKENS=512 \
+    LLM_MAX_CONCURRENCY=1 \
+    VLLM_HTTP_TIMEOUT=120 \
+    LLM_DEADLINE_SECONDS=120 \
+    LLM_TOTAL_BUDGET_SECONDS=150
 
 # Gate the pin on the two embedded stores this Space depends on: a Qdrant
 # collection seeded from the FAQ JSONL corpus, and an embedded Redis.
@@ -866,9 +929,9 @@ RUN set -eux; \
 #      PDF report X-margin reset in processing/pdf_export.py, and ensures attachment_ids
 #      preserve full passage text (4,000 chars) and taxpayer-uploaded IDs.
 # ---------------------------------------------------------------------------
-RUN set -eux; \
+RUN --mount=from=uv-binary,source=/uv,target=/uv,ro set -eux; \
     printf "Pillow>=13.0.0\n" > /tmp/pillow-constraint.txt; \
-    /opt/venv/bin/pip install --no-cache-dir -c /tmp/pillow-constraint.txt \
+    /uv pip install --python /opt/venv/bin/python --no-cache -c /tmp/pillow-constraint.txt \
         "pipecat-ai[silero,websocket,livekit]==1.15.0" \
         jellyfish \
         "onnxruntime>=1.20.0" \
@@ -897,14 +960,14 @@ RUN set -eux; \
 # ---------------------------------------------------------------------------
 COPY --from=pgvector/pgvector:0.8.1-pg15-bookworm@sha256:94aee7e88f98125114657cab98e28c5dfa8dd517a6bf83fd98b503439f1e3de6 /usr/lib/postgresql/15/lib/vector.so /usr/lib/postgresql/15/lib/vector.so
 COPY --from=pgvector/pgvector:0.8.1-pg15-bookworm@sha256:94aee7e88f98125114657cab98e28c5dfa8dd517a6bf83fd98b503439f1e3de6 /usr/share/postgresql/15/extension/vector* /usr/share/postgresql/15/extension/
-RUN set -eux; \
+RUN --mount=from=uv-binary,source=/uv,target=/uv,ro set -eux; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql-common; \
     sed -ri 's/#(create_main_cluster) .*$/\1 = false/' /etc/postgresql-common/createcluster.conf; \
     grep -q '^create_main_cluster = false' /etc/postgresql-common/createcluster.conf; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql-15; \
     rm -rf /var/lib/apt/lists/*; \
-    /opt/venv/bin/pip install --no-cache-dir "tokenizers==0.22.2"; \
+    /uv pip install --python /opt/venv/bin/python --no-cache "tokenizers==0.22.2"; \
     # runuser is util-linux's, in /usr/sbin, which the base image leaves off PATH.
     test -x /usr/sbin/runuser; \
     PG=/usr/lib/postgresql/15/bin; \
@@ -958,7 +1021,13 @@ RUN set -eux; \
         'user=postgres' 'autostart=true' 'autorestart=true' 'priority=4' 'startsecs=3' 'startretries=3' \
         'stdout_logfile=/dev/stdout' 'stdout_logfile_maxbytes=0' 'stderr_logfile=/dev/stderr' 'stderr_logfile_maxbytes=0' \
         >> /etc/supervisor/conf.d/supervisord.conf; \
-    grep -q '^\[program:postgres\]' /etc/supervisor/conf.d/supervisord.conf
+    grep -q '^\[program:postgres\]' /etc/supervisor/conf.d/supervisord.conf; \
+    printf '%s\n' '' '[program:llama-server]' \
+        'command=/opt/llama.cpp/llama-server --model /app/models/sunflower-qwen3.5-9b-q4_k_m/model.gguf --host 127.0.0.1 --port 18011 --alias Sunbird/Sunflower-Qwen3.5-9B --ctx-size 8192 --n-predict 512 --parallel 1 --threads 2 --threads-batch 2 --batch-size 128 --ubatch-size 32 --jinja --reasoning off --no-webui' \
+        'directory=/app' 'autostart=true' 'autorestart=true' 'priority=4' 'startsecs=5' 'startretries=3' 'stopwaitsecs=30' \
+        'stdout_logfile=/dev/stdout' 'stdout_logfile_maxbytes=0' 'stderr_logfile=/dev/stderr' 'stderr_logfile_maxbytes=0' \
+        >> /etc/supervisor/conf.d/supervisord.conf; \
+    grep -q '^\[program:llama-server\]' /etc/supervisor/conf.d/supervisord.conf
 
 ENV QDRANT_ENABLED=true \
     QDRANT_URL=http://127.0.0.1:6333 \

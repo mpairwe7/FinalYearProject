@@ -18,18 +18,19 @@ defaults are unchanged by this addendum.
 |-------|-------|
 | **Name** | URA Chatbot RAG Pipeline |
 | **Version** | 2.0.0 |
-| **Date** | 2026-11-02 |
+| **Date** | 2026-12-15 |
 | **Type** | Retrieval-Augmented Generation (RAG) with agentic tool-calling |
 | **Task** | Tax domain question answering (Uganda Revenue Authority) |
 | **Languages** | English (`en`, primary), Luganda (`lg`), Kiswahili (`sw`), Runyankole (`nyn`), Acholi (`ach`), plus Ateso (LLM natively supports 31 Ugandan languages; 5 locales active across UI, TTT, TTS, STT & Call Receptionist) |
 | **Developer** | Mpairwe Landwind (Makerere University) |
-| **License** | Apache-2.0 (code), Gemma TOU (mobile model), CC BY 4.0 (`Sunbird/sunflower-pocket-tts-multilingual-onnx`; attribution included in the image) |
+| **License** | Apache-2.0 (code and Sunflower LLM), Gemma TOU (mobile model), CC BY 4.0 (`Sunbird/sunflower-pocket-tts-multilingual-onnx`; attribution included in the image) |
 
 ### Components
 
 | Component | Model | Parameters | Purpose |
 |-----------|-------|------------|---------|
 | **LLM (server — T1 Fast & Vernacular)** | Sunbird/Sunflower-Qwen3.5-9B (via vLLM on GPU 4) | 9B (FP8 weights + FP8 KV cache) | Single-clause RAG generation, greetings, and 5-locale (`en`, `lg`, `sw`, `nyn`, `ach`) generation/translation (Apache-2.0, commit `c56081c5024b1c11186a69898f5f6a7a2dabe454`, 262,144 native context window without YaRN, prefix caching + chunked prefill enabled) |
+| **LLM (HF Space — T1 primary)** | Sunbird/Sunflower-Qwen3.5-9B GGUF Q4_K_M (`llama.cpp` CPU server, release `b13263`) | 9B; 5,681,011,936 bytes | Local primary for TTT across the five active locales; 8,192-token context and one concurrent server slot. Fetched from public HF repo `landwind22/ssra-assist-sunflower-qwen3.5-9b-q4-k-m` at commit `d35ef9911900abbdd8890598148cc4bc8638ddc8`, pinned by SHA-256 `ab91ba1bdc43f24c768b1269ee48a2ca8e5942e328a7826534a0deae456143fc`; Apache-2.0. Upstream marks this checkpoint as preview; Space quality and CPU latency have not been measured against release gates. |
 | **LLM (server — T2/T3 Reasoning)** | Qwen/Qwen3.8-27B-FP8 (via vLLM on GPU 7, `App/infra/compose/docker-compose.reasoner.yml`) | 27.8B dense (FP8 weights + FP8 KV cache) | Multi-hop statutory legal reasoning, multi-tool tax scenarios, false-premise challenges, and dispute/objection queries (`enable_thinking=False`, `--tool-call-parser qwen3_coder`, Apache-2.0, commit `017b9c7af6b5689d5dd426a76e0bc077eb5ca20a`, 65,536 context window, local-only behind `FLAG_MODEL_TIERING` & `SOVEREIGN_MODE=true`) |
 | **LLM (mobile)** | google/gemma-2-2b-it GGUF Q4_K_M | 2B (quantised) | Offline mobile inference |
 | **Dense Retriever** | BAAI/bge-m3 | 568M | 1024-dim multilingual embeddings (MTEB 63.0) |
@@ -41,7 +42,7 @@ defaults are unchanged by this addendum.
 | **TTS (HF Space / CPU image)** | `Sunbird/sunflower-pocket-tts-multilingual-onnx` int8 ONNX via sherpa-onnx (primary) → Orpheus / Sunbird cloud / edge-tts (fallbacks) | 6-layer student; 146 MB int8 graphs | Offline CPU synthesis across `en`, `lg`, `sw`, `nyn`, `ach`; five consented reference prompts are baked into the image. The build writes the resolved Hub commit and each file's SHA-256 to `model_manifest.json`. Int8 evaluation is pending upstream; FP32 WER/CER evaluation is reported on the model card. Repo access requires accepting Hugging Face's conditions; license CC BY 4.0. |
 | **TTS (GPU receptionist streaming)** | Sunbird/orpheus-3b-tts-multilingual FP8 sidecar; Spark-TTS-SALT / edge-tts fallbacks | 3B FP8 + 0.5B | Low-latency streaming speech for the live receptionist, with speaker selection (`orpheus_tts.speaker_for`), 24 kHz → 16 kHz 31-tap FIR anti-aliasing and Ugandan tax acronym/language phonetics (`Tin`, `Nin`, `Vat`, `Payee`, `Efris`, Runyankole, Acholi; G415/G439/G440) |
 | **MT (server)** | Sunflower-Qwen3.5-9B prompted local MT (`#NMBR...#` sentinel figure guard) | varies | Machine translation (`en` ↔ `lg`/`sw`/`nyn`/`ach`) with `mt.protect_figures` and `mt.figures_survived` |
-| **LLM (cloud answer generation, CPU deployments)** | Sunflower `sunflower-9b` via Sunbird AI's OpenAI-compatible API (primary), then Cloudflare Workers AI Llama 3.3 70B → Mistral Small 3.1 → Llama 4 Scout (ADR-0036) | N/A (cloud) | RAG answers where no local model runs (the HF Space). The same Sunflower endpoint is the last-resort FAQ judge (ADR-0037). Sunbird serves every locale; Workers AI never answers `lg`/`nyn`/`ach`/`teo`/`lgg`/`sw`; call turns reach neither. Gemini no longer generates answers |
+| **LLM (cloud fallback, CPU deployments)** | Sunflower `sunflower-9b` via Sunbird AI's OpenAI-compatible API, then Cloudflare Workers AI Llama 3.3 70B → Mistral Small 3.1 → Llama 4 Scout (ADR-0036) | N/A (cloud) | Fallback when the local T1 server is unavailable and the configured provider is enabled/reachable. Also the last-resort FAQ judge (ADR-0037) and translation fallback behind `/tasks/translate`. Sunbird serves every locale; Workers AI never answers `lg`/`nyn`/`ach`/`teo`/`lgg`/`sw`; call turns reach neither. Gemini no longer generates answers |
 | **Speech cloud** | Sunbird AI API (primary + fallback accounts) → Cloudflare AI Gateway / Google Gemini Speech for fallback ASR/TTS. Machine translation falls back from Sunbird's `/tasks/translate` to Sunflower through Sunbird's chat endpoint, not Gemini (ADR-0037) | N/A (cloud) | Cloud fallback across all 5 Ugandan locales (`en`, `lg`, `sw`, `nyn`, `ach`); the HF Space tries its embedded Pocket TTS model first and reaches cloud TTS only if local tiers fail |
 | **ASR (mobile)** | Whisper Small INT8 | 244M (quantised) | On-device speech recognition |
 | **TTS (mobile)** | MMS-TTS VITS | ~40M per locale | On-device speech synthesis |
@@ -153,6 +154,7 @@ Evaluated across 16 Ugandan tax heads (`paye`, `vat`, `withholding`, `rental`, `
 - Incorrect tax rate information could cause financial harm (H1, High)
 - Overreliance on chatbot instead of professional advice (H5, High)
 - Stale knowledge if index is not refreshed (H10, Medium)
+- The HF Space's Q4_K_M GGUF is an upstream preview checkpoint. It is not yet evaluated against the repository's release gates, and CPU latency on the Space has not been measured; existing retrieval, output guards, and deterministic tax calculations remain in the response path.
 
 ### Harm Mitigation
 - Quality gates block deployment if metrics drop below thresholds
@@ -170,6 +172,7 @@ Evaluated across 16 Ugandan tax heads (`paye`, `vat`, `withholding`, `rental`, `
 - **Database**: SQLite WAL (default) or PostgreSQL (opt-in), 11 tables
 - **Auth**: JWT (HS256 dev / RS256 OIDC prod), 5 RBAC roles
 - **Container**: Docker (non-root, read-only filesystem)
+- **CPU profiles**: API uses hash-locked CPU Torch; Crane Cloud omits Torch; OCR pins CPU Torch/TorchVision and verifies `torch.version.cuda is None`; the HF Space llama.cpp server is built CPU-only. CUDA dependencies are isolated to `App/Dockerfile.gpu`.
 - **Feature flags**: 87 env-backed flags for progressive rollout
 
 ### Performance (SLO Targets)
