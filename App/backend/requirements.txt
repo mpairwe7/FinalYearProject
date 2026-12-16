@@ -26,7 +26,7 @@ psycopg-pool>=3.3.1
 pandas>=3.0.5
 
 # Hybrid retrieval (dense + sparse + reranking)
-sentence-transformers>=6.0.0,<7
+sentence-transformers>=6.3.0,<7
 qdrant-client>=1.19.1,<1.20
 numpy>=2.5.4,<3
 
@@ -71,10 +71,10 @@ Pillow>=13.0.0
 # omegaconf/soundfile/soxr) before setting SPARK_TTS_ENABLED=true.
 # Floor is the CVE-2026-9856 fix (path traversal in `save_pretrained()`), not
 # a feature requirement. It was `>=4.46.0`, which both permitted a vulnerable
-# install and contradicted the `sentence-transformers>=6.0.0,<7` above — that
+# install and contradicted the `sentence-transformers>=6.3.0,<7` above — that
 # line already requires transformers 5.x, so the old floor could never be the
 # version actually resolved.
-transformers>=5.20.0,<6
+transformers>=5.27.0,<6
 torch==2.14.1
 accelerate>=1.2.0
 peft>=0.19.1
@@ -86,7 +86,7 @@ faster-whisper==1.2.1
 sherpa-onnx==2.0.4
 # Shared Hub pin: transformers 5.20–5.24 require >=1.31; keep the root and
 # serving dependency sets on a common version for CI's lock constraints.
-huggingface-hub==1.31.0
+huggingface-hub==2.4.0
 # App/requirements.txt installs datasets==5.0.1, which caps fsspec at 2026.6.0;
 # keep the serving lock compatible with that shared CI environment.
 fsspec>=2023.5.0,<=2026.6.0

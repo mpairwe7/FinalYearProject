@@ -103,7 +103,7 @@ sherpa-onnx==2.0.4
 soundfile>=0.12.0
 # Hugging Face Hub downloads gated speech artifacts during the image build;
 # runtime inference reads the copied files. Keep this aligned across installs.
-huggingface-hub==1.31.0
+huggingface-hub==2.4.0
 # App/requirements.txt installs datasets==5.0.1, which caps fsspec at 2026.6.0;
 # keep the serving lock compatible with that shared CI environment.
 fsspec>=2023.5.0,<=2026.6.0
