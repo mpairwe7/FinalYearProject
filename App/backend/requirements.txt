@@ -13,8 +13,8 @@ limits[redis]>=3.13
 
 # Distributed semantic cache + analytics backends (opt-in)
 redis>=5.0.0
-psycopg[binary]>=3.2.0
-psycopg-pool>=3.3.1
+psycopg[binary]>=3.3.10
+psycopg-pool>=3.3.4
 
 # Continuous evaluation — the harness in App/backend/app/quality/evaluation.py
 # uses these when installed and falls back to heuristic metrics otherwise.
@@ -23,16 +23,16 @@ psycopg-pool>=3.3.1
 # datasets>=3.0.0
 
 # Data loading
-pandas>=3.0.5
+pandas>=3.1.2
 
 # Hybrid retrieval (dense + sparse + reranking)
 sentence-transformers>=6.0.0,<7
-qdrant-client>=1.19.1,<1.20
-numpy>=2.5.4,<3
+qdrant-client>=1.20.1,<1.21
+numpy>=2.5.5,<3
 
 # PDF ingestion & document processing (permissive Apache-2.0 / MIT)
 pypdfium2>=5.14.0
-pdfplumber>=0.11.0
+pdfplumber>=0.11.11
 
 # Document attachment analysis (POST /v1/documents/analyze) — DOCX/XLSX
 # extraction plus multipart form parsing for the upload endpoint. All
@@ -44,7 +44,7 @@ python-multipart>=0.0.18
 # Optional local OCR sidecar client (enabled with OCR_BACKEND=service),
 # and the transport for MCP namespaces bound to a remote server via
 # MCP_SERVER_URL_* (see App/docs/mcp-architecture.md).
-httpx>=0.28.1,<0.29
+httpx>=0.29.0,<0.30
 
 # MCP tool argument/result validation against JSON Schema 2020-12
 # (app/mcp/validation.py). Previously pulled in transitively; the MCP
@@ -74,11 +74,11 @@ Pillow>=13.0.0
 # install and contradicted the `sentence-transformers>=6.0.0,<7` above — that
 # line already requires transformers 5.x, so the old floor could never be the
 # version actually resolved.
-transformers>=5.20.0,<6
-torch==2.14.1
+transformers>=5.27.1,<6
+torch==2.15.0
 accelerate>=1.2.0
 peft>=0.19.1
-bitsandbytes>=0.45.0
+bitsandbytes>=0.51.0
 # CPU ASR fallback chain and the baked Sunbird CTranslate2 primary for the HF Space.
 faster-whisper==1.2.1
 # Sunflower Pocket TTS ONNX — sherpa-onnx runs the embedded bundle on CPU;
@@ -89,12 +89,12 @@ sherpa-onnx==2.0.4
 huggingface-hub==1.31.0
 # App/requirements.txt installs datasets==5.0.1, which caps fsspec at 2026.6.0;
 # keep the serving lock compatible with that shared CI environment.
-fsspec>=2023.5.0,<=2026.6.0
+fsspec<=2026.9.0,>=2026.9.0
 lingua-language-detector>=2.0.0
 cryptography>=47.0.0
 
 # SSE streaming
-sse-starlette>=3.4.1
+sse-starlette>=3.7.2
 
 # Prometheus metrics, aggregated across uvicorn workers (app/observability/analytics.py)
 prometheus-client>=0.26.0
@@ -112,12 +112,12 @@ opentelemetry-instrumentation-fastapi==0.66b2
 opentelemetry-instrumentation-httpx==0.66b2
 
 # Cloudflare free-tier + Gemini fallbacks (FLAG_CLOUDFLARE_FALLBACK)
-pydantic-settings>=2.15.0
-boto3>=1.43.114
+pydantic-settings>=2.16.4
+boto3>=1.44.23
 urllib3>=2.8.0
 # DNS-over-HTTPS resolver (research/doh_resolver.py) for DNS-broken pods (USE_DOH=true)
 dnspython>=2.9.0
 
 # Cloud neural TTS fallback (edge-tts) — used when local Piper is unavailable;
 # English voice configurable via SPEECH_EN_EDGE_VOICE (default en-US-AriaNeural)
-edge-tts>=7.3.1,<8
+edge-tts>=7.4.2,<8
