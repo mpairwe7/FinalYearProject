@@ -18,11 +18,11 @@ pydantic>=2.14.3,<2.15
 slowapi>=0.1.10
 limits[redis]>=3.13
 redis>=5.0.0
-psycopg[binary]>=3.2.0
-psycopg-pool>=3.2.0
+psycopg[binary]>=3.3.10
+psycopg-pool>=3.3.4
 
 # Data loading
-pandas>=3.0.5
+pandas>=3.1.2
 # Installed on Python 3.11 (App/Dockerfile.cranecloud, and CI after the root
 # requirements' numpy==1.26.4), so: no 2.5 floor (numpy 2.5 needs 3.12) and a
 # floor low enough to share CI's environment. The image resolves 2.4.x.
@@ -37,12 +37,12 @@ openpyxl>=3.1.5
 python-multipart>=0.0.18
 # Optional local OCR sidecar client (enabled only when OCR_BACKEND=service),
 # and the transport for MCP namespaces bound to a remote server.
-httpx>=0.28.1,<0.29
+httpx>=0.29.0,<0.30
 # MCP tool argument/result validation (app/mcp/validation.py); falls back
 # to a structural check if absent.
 # PDF document processing (permissive Apache-2.0 / MIT)
 pypdfium2>=5.14.0
-pdfplumber>=0.11.0
+pdfplumber>=0.11.11
 # PDF report generation (processing/pdf_export.py: /v1/export/* and
 # /v1/documents/{id}/report). fpdf2 was never declared, so every PDF-export
 # endpoint 500'd on this image — live-verified on the HF Space 2026-07-18.
@@ -51,11 +51,11 @@ fpdf2>=2.8.8
 Pillow>=13.0.0
 
 # SSE streaming
-sse-starlette>=2.0.0
+sse-starlette>=3.7.2
 
 # Qdrant client kept so QDRANT_ENABLED=true is a future-flag toggle.
 # Without QDRANT_URL set, HybridRetriever falls back to keyword search.
-qdrant-client>=1.19.1,<1.20
+qdrant-client>=1.20.1,<1.21
 
 # Misc utilities used outside the LLM path
 cryptography>=44.0.0
@@ -70,11 +70,11 @@ prometheus-client>=0.26.0
 # family together; App/tests/test_ci_supply_chain_policy.py fails otherwise.
 # 1.45.1 fixes CVE-2026-114603 (unbounded tracestate parsing).
 # 1.45.2 fixes CVE-2026-126360 (ReDoS in traceparent extraction).
-opentelemetry-api>=1.45.2,<1.46
-opentelemetry-sdk>=1.45.2,<1.46
-opentelemetry-exporter-otlp-proto-grpc>=1.45.2,<1.46
-opentelemetry-instrumentation-fastapi==0.66b2
-opentelemetry-instrumentation-httpx==0.66b2
+opentelemetry-api>=1.46.1,<1.47
+opentelemetry-sdk>=1.46.1,<1.47
+opentelemetry-exporter-otlp-proto-grpc>=1.46.1,<1.47
+opentelemetry-instrumentation-fastapi==0.67b1
+opentelemetry-instrumentation-httpx==0.67b1
 
 # Phase 29 — WebSocket text-chat tests need this on the server side too
 # for the test runtime (the runtime endpoint itself uses Starlette's
@@ -87,7 +87,7 @@ websockets>=17.2
 # (via fastapi / qdrant-client); only these two are new. boto3 is used only by
 # the R2 client (lazy-imported), so it does not bloat cold-start.
 pydantic-settings>=2.15.0
-boto3>=1.43.114
+boto3>=1.44.23
 
 # DNS-over-HTTPS resolver (research/doh_resolver.py) — RENU pods have no working upstream
 # DNS; this resolves external hostnames via 1.1.1.1 over TCP/443 when USE_DOH=true.
@@ -106,10 +106,10 @@ soundfile>=0.12.0
 huggingface-hub==1.31.0
 # App/requirements.txt installs datasets==5.0.1, which caps fsspec at 2026.6.0;
 # keep the serving lock compatible with that shared CI environment.
-fsspec>=2023.5.0,<=2026.6.0
+fsspec<=2026.9.0,>=2026.9.0
 
 # Cloud neural TTS fallback — edge-tts (Microsoft neural voices) for cases
 # where the local model is disabled or unavailable.
-edge-tts>=7.3.1,<8
+edge-tts>=7.4.2,<8
 # Native libsndfile container decoder (MP3/OGG/WAV/FLAC) so Call Receptionist
 # UraSpeechTTS can decode 24 kHz edge-tts MP3 into 16 kHz PCM16 frames without ffmpeg/scipy.
