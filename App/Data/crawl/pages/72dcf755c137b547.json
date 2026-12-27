@@ -1,0 +1,63 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/addendum-to-the-bidding-document-for-supply-of-resources-for-converged-infrastructure/",
+  "requested_url": "https://ura.go.ug/en/addendum-to-the-bidding-document-for-supply-of-resources-for-converged-infrastructure/",
+  "title": "ADDENDUM TO THE BIDDING DOCUMENT FOR SUPPLY OF RESOURCES FOR CONVERGED INFRASTRUCTURE - Uganda Revenue Authority",
+  "text": "# ADDENDUM TO THE BIDDING DOCUMENT FOR SUPPLY OF RESOURCES FOR CONVERGED INFRASTRUCTURE\nURA/SUPLS/ITID/26-27/01810\nADDENDUM TO THE BIDDING DOCUMENT FOR SUPPLY OF RESOURCES FOR CONVERGED INFRASTRUCTURE\nReference is made to the adverts that appeared in the Daily Monitor of 27 th October, 2026 and in the New Vision of 29 th October, 2026.\nThis is to inform all interested bidders that the bid closing date has been extended from 23 rd November, 2026 to 30 th November, 2026 as per the revised procurement schedule below;\nThe New Planned Procurement Schedule is as Follows;\n\n| Activity | Date |\n| --- | --- |\n| Publish bid notice | 27 th October, 2026 |\n| Pre-bid meeting | 6 th November, 2026 at 10:00am |\n| Bid closing date | 30 th November, 2026 at 10:00am |\n| Bid opening date | 30 th November, 2026 at 10:30am |\n| Evaluation process | Between 1 st to 14 th December, 2026 |\n| Display and communication of shortlisted bidders | Between 22 nd December, 2026 to 6 th January, 2027 |\n| Date of Contract Signing | After Solicitor General’s Clearance |\n\nACCOUNTING OFFICER.\nAdd to Bookmarks ( 0 )",
+  "content_hash": "72dcf755c137b547",
+  "raw_sha256": "a0865b2a984e3191feea3bf29fcf627c8a198b64edeb4057cf13760f41d79778",
+  "timestamp": "2026-12-04T05:28:42Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-11-23",
+  "modified_at": "2026-11-23",
+  "date_source": "meta",
+  "section": "Biddings, News, Opportunities Updates, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "Activity",
+        "Date"
+      ],
+      "rows": [
+        [
+          "Publish bid notice",
+          "27 th October, 2026"
+        ],
+        [
+          "Pre-bid meeting",
+          "6 th November, 2026 at 10:00am"
+        ],
+        [
+          "Bid closing date",
+          "30 th November, 2026 at 10:00am"
+        ],
+        [
+          "Bid opening date",
+          "30 th November, 2026 at 10:30am"
+        ],
+        [
+          "Evaluation process",
+          "Between 1 st to 14 th December, 2026"
+        ],
+        [
+          "Display and communication of shortlisted bidders",
+          "Between 22 nd December, 2026 to 6 th January, 2027"
+        ],
+        [
+          "Date of Contract Signing",
+          "After Solicitor General’s Clearance"
+        ]
+      ],
+      "row_count": 7
+    }
+  ]
+}

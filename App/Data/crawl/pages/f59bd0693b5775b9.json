@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-bidding/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-bidding/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for\n\n| No. | Procurement Reference Number | Subject of the Procurement | Bid Security (UGX) | Pre-bid Meeting | Date of Bid Closing |\n| --- | --- | --- | --- | --- | --- |\n| 02. | URA/SUPLS/ITD/25-26/02065 | Supply, Installation, Configuration and Maintenance of Eseals For Electronic Cargo Tracking System (ECTS)-retender | Ugx; 110,000,000 | 12 th June, 2026 at 10:00am on 13 th Floor, URA Tower Building, PDD Office. | 1 st July, 2026 at 10:00 am on 13 th Floor, URA Tower Building, PDD Office. |\n\nThe Bidding document(s) shall be inspected, issued and the bids shall be delivered at;\nProcurement & Disposal Division,\nUganda Revenue Authority Headquarters,\n13 th Floor URA Tower,\nP.O. Box 7279, Kampala.\nTelephone: 256 (0) 417 – 442155/6/7/8/9\nThe Bidding document(s) in English may be collected by interested bidders upon submission of a written application letter to the Assistant Commissioner Procurement & Disposal Division at the address in (2) above.\nBidders are advised to collect Bank Payment Registration Slips at the address in (2) above and make payment of a non-refundable fee of Ugx 100,000 for each procurement to any of the 21 banks authorized to receive Non-Tax Revenue fees on behalf of URA.\nThe detailed bid notice is available at the Entity’s website at ura.go.ug and at www.ppda.go.ug\nBidders who participated in the previous tender process are not required to pay the bidding document fee during the re-tender process. However, to participate in the re-tender, they must submit a letter addressed to the Assistant Commissioner, Procurement and Disposal Division, expressing their interest in participating in the re-tender process.\nAll other interested bidders who did not participate in the previous tender process are required to purchase the bidding document in accordance with the requirements stated in the solicitation notice.\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "f59bd0693b5775b9",
+  "raw_sha256": "72a5b56f9ec3148adb46e55b0478815cb422f6ea69c47dcf46f7be9cba3cdc1b",
+  "timestamp": "2026-12-04T05:28:11Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-06-04",
+  "modified_at": "2026-06-04",
+  "date_source": "meta",
+  "section": "Biddings, News, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "No.",
+        "Procurement Reference Number",
+        "Subject of the Procurement",
+        "Bid Security (UGX)",
+        "Pre-bid Meeting",
+        "Date of Bid Closing"
+      ],
+      "rows": [
+        [
+          "02.",
+          "URA/SUPLS/ITD/25-26/02065",
+          "Supply, Installation, Configuration and Maintenance of Eseals For Electronic Cargo Tracking System (ECTS)-retender",
+          "Ugx; 110,000,000",
+          "12 th June, 2026 at 10:00am on 13 th Floor, URA Tower Building, PDD Office.",
+          "1 st July, 2026 at 10:00 am on 13 th Floor, URA Tower Building, PDD Office."
+        ]
+      ],
+      "row_count": 1
+    }
+  ]
+}

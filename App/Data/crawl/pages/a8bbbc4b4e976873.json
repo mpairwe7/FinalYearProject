@@ -1,0 +1,55 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-bidding-2/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-bidding-2/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| No. | Procurement Reference Number | Subject Matter of Procurement | Pre-bid Meeting | Bid Security Amount | Bid Closing Time & Date |\n| --- | --- | --- | --- | --- | --- |\n| 1 | URA/ITID/NCONS/25-26/04649 | Provision of Support and Maintenance of Primary Data Center | 1 st July, 2026 at 10:00am | UGX: 8,900,000 | 14 th July 2026 at 10:00AM |\n| 2 | URA/ ITID/NCONS/25-26/00830 | Provision of Outsourced Printing, Photocopying and Scanning Services Under Framework Contract – Re-tender | 30 th June, 2026 at 10:00am | UGX: 3,500,000 | 15 th July 2026 at 10:00AM |\n\nThe Bidding documents shall be inspected and issued at;\nThe Assistant Commissioner – Procurement and Disposal Division,\nUganda Revenue Authority\nPlot M193/M194 Nakawa Industrial Area\nP.O. Box 7279, Kampala, Uganda\n13 th Floor, URA Tower\nTel 256(0)417442155/6/7/8/9\nFax 256(0)414334253\nThe bidding documents may be purchased by interested bidders upon submission of a written application letter to the address above at (2) and make payment of a non-refundable fee of UGX. 100,000. The method of payment will be cash or EFT to any bank authorized to receive Non-Tax Revenue fees on behalf of URA.\nThe detailed bid notice is available at the Entity’s website at www.ura.go.ug and at www.ppda.go.ug\nUganda Revenue Authority is regulated by the Public Procurement and Disposal of Public Assets Authority.\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "a8bbbc4b4e976873",
+  "raw_sha256": "8872293ebd177158fca300afcf4e73bcc0d53a5b0fff67d41012529ada3b148a",
+  "timestamp": "2026-12-04T05:28:08Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-06-23",
+  "modified_at": "2026-06-23",
+  "date_source": "meta",
+  "section": "Biddings, News, Opportunities Updates, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "No.",
+        "Procurement Reference Number",
+        "Subject Matter of Procurement",
+        "Pre-bid Meeting",
+        "Bid Security Amount",
+        "Bid Closing Time & Date"
+      ],
+      "rows": [
+        [
+          "1",
+          "URA/ITID/NCONS/25-26/04649",
+          "Provision of Support and Maintenance of Primary Data Center",
+          "1 st July, 2026 at 10:00am",
+          "UGX: 8,900,000",
+          "14 th July 2026 at 10:00AM"
+        ],
+        [
+          "2",
+          "URA/ ITID/NCONS/25-26/00830",
+          "Provision of Outsourced Printing, Photocopying and Scanning Services Under Framework Contract – Re-tender",
+          "30 th June, 2026 at 10:00am",
+          "UGX: 3,500,000",
+          "15 th July 2026 at 10:00AM"
+        ]
+      ],
+      "row_count": 2
+    }
+  ]
+}

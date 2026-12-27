@@ -1,0 +1,59 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-8/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-8/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| Procurement Reference Number | Subject of the Procurement | Bid Security (UGX) | Pre-bid Meeting | Date of Bid Closing |\n| --- | --- | --- | --- | --- |\n| URA/ITD/NCON/25-26/03882 | Provision of Support and Maintenance of UPS Systems for the Data Centre and URA Tower – retender | 4,700,000 | 24 th July, 2026 at 10:00am on 13 th Floor URA Tower Procurement Office. | Friday 7 th August 2026 at 10:00am on 13 th Floor URA Tower Procurement Office. |\n| URA/NCON/ITD/26-27/00051 | Supply, Licensing, Configuration, Integration, Training, Support & Maintenance of an Enterprise Centralised CCTV Monitoring Solution Under Framework Contract. | 2,000,000 | 23 rd July 2026 at 10:00am on 13 th Floor URA Tower Procurement Office. | Friday 7 th August 2026 at 10:00am on 13 th Floor URA Tower Procurement Office. |\n| URA/CGO/NCON/25-26/06149 | Provision of Events Management Services under framework. | N/A | 22 nd July 2026 at 10:30am on 13 th Floor URA Tower Procurement Office. | Wednesday 5 th August 2026 at 10:00am on 13 th Floor URA Tower Procurement Office. |\n\nThe Bidding documents shall be inspected, issued and the bids shall be delivered at;\nProcurement & Disposal Division,\nUganda Revenue Authority Headquarters,\n13 th Floor URA Tower,\nP.O. Box 7279, Kampala.\nTelephone: 256 (0) 417 – 442155/6/7/8/9\nThe Bidding documents in English may be collected by interested bidders upon submission of a written application letter to the Assistant Commissioner Procurement & Disposal Division at the address in (2) above.\nBidders are advised to generate Bank Payment Registration Slips from the URA website ura.go.ug and make payment of a non-refundable fee of U GX 100,000 for each procurement to any bank authorized to receive Non-Tax Revenue fees on behalf of URA.\nThe detailed bid notice is available at the Entity’s website at ura.go.ug and at www.ppda.go.ug\nThe procurements by Uganda Revenue Authority (URA) are regulated by the Public Procurement and Disposal of Public Assets Authority.\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "5aaf66fb6e7a8c5a",
+  "raw_sha256": "b673a252dfca577786a0639186047702eed4d7825b734f782d552e8552b6e810",
+  "timestamp": "2026-12-04T05:28:30Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-07-22",
+  "modified_at": "2026-07-22",
+  "date_source": "meta",
+  "section": "Biddings, News, Opportunities Updates, Procurement Announcements, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "Procurement Reference Number",
+        "Subject of the Procurement",
+        "Bid Security (UGX)",
+        "Pre-bid Meeting",
+        "Date of Bid Closing"
+      ],
+      "rows": [
+        [
+          "URA/ITD/NCON/25-26/03882",
+          "Provision of Support and Maintenance of UPS Systems for the Data Centre and URA Tower – retender",
+          "4,700,000",
+          "24 th July, 2026 at 10:00am on 13 th Floor URA Tower Procurement Office.",
+          "Friday 7 th August 2026 at 10:00am on 13 th Floor URA Tower Procurement Office."
+        ],
+        [
+          "URA/NCON/ITD/26-27/00051",
+          "Supply, Licensing, Configuration, Integration, Training, Support & Maintenance of an Enterprise Centralised CCTV Monitoring Solution Under Framework Contract.",
+          "2,000,000",
+          "23 rd July 2026 at 10:00am on 13 th Floor URA Tower Procurement Office.",
+          "Friday 7 th August 2026 at 10:00am on 13 th Floor URA Tower Procurement Office."
+        ],
+        [
+          "URA/CGO/NCON/25-26/06149",
+          "Provision of Events Management Services under framework.",
+          "N/A",
+          "22 nd July 2026 at 10:30am on 13 th Floor URA Tower Procurement Office.",
+          "Wednesday 5 th August 2026 at 10:00am on 13 th Floor URA Tower Procurement Office."
+        ]
+      ],
+      "row_count": 3
+    }
+  ]
+}

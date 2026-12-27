@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| Procurement Reference Number | Subject Matter of the Procurement | Bid Security | Date of Pre-bid Meeting | Date of Bid Closing |\n| --- | --- | --- | --- | --- |\n| URA/NCON/ITID/25-26/00779 | Provision of support and maintenance of Radware Solution | UGX 4,000,000 | 22 nd October, 2025 at 10:00am | 3 rd November, 2025 at 10:00am on 13 th Floor URA Tower Procurement Office |\n| URA/NCON/CSD/25-26/00654 | Provision o partitioning works for offices and server rooms at Kampala central business area office f Cleaning Services for Various URA Offices | UGX 15,000,000 | 22 nd October, 2025 at 10:00am | 7 th November, 2025 at 10:00am on 13 th Floor URA Tower Procurement Office |\n\nThe Bidding document shall be inspected, issued and delivered at;\nThe Assistant Commissioner, Procurement and Disposal Division,\nUganda Revenue Authority\nPlot M193/M194 Nakawa Industrial Area\nP.O. Box 7279, Kampala, Uganda\n13 th Floor, URA Tower\nTel 256(0)417442155/6/7/8/9\nFax 256(0)414334253\nThe Bidding document in English may be collected by interested bidders upon submission of a written application letter to the Assistant Commissioner Procurement and Disposal Division at the address in (2) above.\nBidders are advised to collect Bank Payment Registration Slips at the address in (2) above and make payment of a non-refundable fee of Ugx: 100,000 for the bidding document to any of the 21 banks authorised to receive Non-Tax Revenue fees on behalf of URA.\nThe detailed bid notice is available at the Entity’s website at ura.go.ug and at www.ppda.go.ug\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "cc31344e54453166",
+  "raw_sha256": "18efa77678fe886917a7dcf54d061c5cf106f36f7b23cba24c497420f8438c84",
+  "timestamp": "2026-12-04T05:28:34Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2025-10-14",
+  "modified_at": "2025-10-14",
+  "date_source": "meta",
+  "section": "News, Opportunities Updates, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "Procurement Reference Number",
+        "Subject Matter of the Procurement",
+        "Bid Security",
+        "Date of Pre-bid Meeting",
+        "Date of Bid Closing"
+      ],
+      "rows": [
+        [
+          "URA/NCON/ITID/25-26/00779",
+          "Provision of support and maintenance of Radware Solution",
+          "UGX 4,000,000",
+          "22 nd October, 2025 at 10:00am",
+          "3 rd November, 2025 at 10:00am on 13 th Floor URA Tower Procurement Office"
+        ],
+        [
+          "URA/NCON/CSD/25-26/00654",
+          "Provision o partitioning works for offices and server rooms at Kampala central business area office f Cleaning Services for Various URA Offices",
+          "UGX 15,000,000",
+          "22 nd October, 2025 at 10:00am",
+          "7 th November, 2025 at 10:00am on 13 th Floor URA Tower Procurement Office"
+        ]
+      ],
+      "row_count": 2
+    }
+  ]
+}

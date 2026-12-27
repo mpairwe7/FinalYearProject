@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-10/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-10/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| Procurement Reference Number | Subject matter of Procurement | Pre-Bid Meeting and Time | Bid Security | Bid closing Date and Time |\n| --- | --- | --- | --- | --- |\n| URA/CSD/SUPL/26-27/00060 | Supply and Installation of a 3 MVA Static Voltage Stabilizer | 28 th August 2026 at 10:00AM | UGX 28,000,000 | 10 th September 2026 at 10:00AM |\n\nThe bidding document shall be Inspected, Issued and Delivered at:\nUganda Revenue Authority Headquarters,\nProcurement and Disposal Office\n13th Floor, URA Tower Building\nP.O. Box 7279, Kampala.\nTelephone: 256 (0) 417 – 442155/6/7/8/9\nThe bidding document may be purchased by interested bidders up on submission of a written application letter to the address above at 2 and payment of a non-refundable fee of UGX. 100,000. The method of payment will be cash or EFT to any of the banks authorized to receive Non-Tax Revenue fees on behalf of URA.\nThe detailed bid notice is available at the Entity’s website at ura.go.ug and at www.ppda.go.ug .\nUganda Revenue Authority is regulated by the Public Procurement and Disposal of Public Assets Authority.\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "cc69318690021077",
+  "raw_sha256": "66802c3ca1231249999364b4e1a5aeb1f2721f783c94ff6ac8c080587a7f4010",
+  "timestamp": "2026-12-04T05:28:14Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-08-24",
+  "modified_at": "2026-08-24",
+  "date_source": "meta",
+  "section": "Biddings, News, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "Procurement Reference Number",
+        "Subject matter of Procurement",
+        "Pre-Bid Meeting and Time",
+        "Bid Security",
+        "Bid closing Date and Time"
+      ],
+      "rows": [
+        [
+          "URA/CSD/SUPL/26-27/00060",
+          "Supply and Installation of a 3 MVA Static Voltage Stabilizer",
+          "28 th August 2026 at 10:00AM",
+          "UGX 28,000,000",
+          "10 th September 2026 at 10:00AM"
+        ]
+      ],
+      "row_count": 1
+    }
+  ]
+}

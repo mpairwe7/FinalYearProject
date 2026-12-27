@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-international-bidding/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-international-bidding/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN INTERNATIONAL BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN INTERNATIONAL BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| Procurement Reference Number | Subject matter of Procurement | Bid Security | Prebid Meeting | Date of bid closing |\n| --- | --- | --- | --- | --- |\n| URA/CUS/SUPLS/25-26/03796 | Supply, Installation, Configuration and Commissioning of Non-Intrusive Inspection (NII) Body Scanners | UGX 12,000,000/= | 22 nd May, 2026 at 10:00am | 19 th June, 2026 at 10:00am |\n\nThe Bidding document shall be inspected, issued and delivered at;\nThe Assistant Commissioner, Procurement and Disposal Division,\nUganda Revenue Authority\nPlot M193/M194 Nakawa Industrial Area\nP.O. Box 7279, Kampala, Uganda\n13 th Floor, URA Tower\nTel 256(0)417442155/6/7/8/9\nFax 256(0)414334253\nEmail: ProcurementEnquiries@ura.go.ug\nThe deadline of bid submission shall be at 10:00am on 19 th June, 2026 at the address (2) above.\nThe bidding documents may be purchased by interested bidders on the submission of a written application letter to the address above at 2 and upon payment of a non-refundable fee of UGX: 100,000 . The method of payment will be EFT to any of the 21 banks authorized to receive Non-Tax Revenue fees on behalf of URA.\nThe detailed bid notice is available at the Entity’s website at www.ura.go.ug and at www.ppda.go.ug\nUganda Revenue Authority is regulated by the Public Procurement and Disposal of Public Assets Authority.\nACCOUNTING OFFICE\nAdd to Bookmarks ( 0 )",
+  "content_hash": "eb557d27e9644f3d",
+  "raw_sha256": "05952beadb61563d458b9c855b6b7bc581a105d449706697e5b25818aad9e03d",
+  "timestamp": "2026-12-04T05:28:38Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-05-14",
+  "modified_at": "2026-05-14",
+  "date_source": "meta",
+  "section": "Biddings, News, Opportunities Updates, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "Procurement Reference Number",
+        "Subject matter of Procurement",
+        "Bid Security",
+        "Prebid Meeting",
+        "Date of bid closing"
+      ],
+      "rows": [
+        [
+          "URA/CUS/SUPLS/25-26/03796",
+          "Supply, Installation, Configuration and Commissioning of Non-Intrusive Inspection (NII) Body Scanners",
+          "UGX 12,000,000/=",
+          "22 nd May, 2026 at 10:00am",
+          "19 th June, 2026 at 10:00am"
+        ]
+      ],
+      "row_count": 1
+    }
+  ]
+}

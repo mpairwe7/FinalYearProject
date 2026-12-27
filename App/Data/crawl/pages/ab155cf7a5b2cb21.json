@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "extractor_version": 2,
+  "url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-11/",
+  "requested_url": "https://ura.go.ug/en/abridged-bid-notice-under-open-domestic-bidding-11/",
+  "title": "ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING - Uganda Revenue Authority",
+  "text": "# ABRIDGED BID NOTICE UNDER OPEN DOMESTIC BIDDING\nUganda Revenue Authority invites sealed bids from eligible bidders for:\n\n| Procurement Reference Number | Subject matter of Procurement | Pre-bid Meeting | Bid Security | Bid Closing Date |\n| --- | --- | --- | --- | --- |\n| URA/NCON/CSD/26-27/00529 | Servicing and Maintenance of Power House Equipment | 16th September 2026 at 10:00am | UGX 1,840,000 | 30th September 2026 at 10:00am |\n\nThe bidding document(s) shall be inspected, issued and delivered at:\nThe Assistant Commissioner Procurement and Disposal\nUganda Revenue Authority Headquarters,\nProcurement and Disposal Office\n13th Floor, URA Tower Building\nP.O. Box 7279, Kampala.\nTelephone: 256 (0) 417 – 442155/6/7/8/9\nThe Bidding documents may be purchased by interested bidders on the submission of a written application to the address at 2 above and upon payment of a non-refundable fee of UGX 100,000 . The method of payment shall be made to any bank authorized to receive Non-Tax Revenue fees on behalf of URA.\nThe detailed bid notice is available on the Entity’s website at www.ura.go.ug and at www.ppda.go.ug .\nUganda Revenue Authority is regulated by the Public Procurement and Disposal of Public Assets\nACCOUNTING OFFICER\nAdd to Bookmarks ( 0 )",
+  "content_hash": "ab155cf7a5b2cb21",
+  "raw_sha256": "04dd1ed50b64a2db54444c78aff1901d5eb4cf562db43f7d4ab3ceb70ca9a9f1",
+  "timestamp": "2026-12-04T05:28:16Z",
+  "source_kind": "live",
+  "http_status": 200,
+  "etag": "",
+  "last_modified": "",
+  "published_at": "2026-09-08",
+  "modified_at": "2026-09-08",
+  "date_source": "meta",
+  "section": "Biddings, Public Notices, Publications",
+  "hidden_chars": 170,
+  "hidden_excerpt": "xxxxxx | by Kamugisha Kabahweza Allan | Close | Close | Share now | by Kamugisha Kabahweza Allan | Link: permalink . | Cancel reply | Open toolbar | Processing! Close Submit | Processing! Close Submit",
+  "truncated": false,
+  "content_usage": "",
+  "discovered_pdfs": [],
+  "tables": [
+    {
+      "headers": [
+        "Procurement Reference Number",
+        "Subject matter of Procurement",
+        "Pre-bid Meeting",
+        "Bid Security",
+        "Bid Closing Date"
+      ],
+      "rows": [
+        [
+          "URA/NCON/CSD/26-27/00529",
+          "Servicing and Maintenance of Power House Equipment",
+          "16th September 2026 at 10:00am",
+          "UGX 1,840,000",
+          "30th September 2026 at 10:00am"
+        ]
+      ],
+      "row_count": 1
+    }
+  ]
+}
