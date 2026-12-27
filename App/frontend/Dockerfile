@@ -47,7 +47,7 @@ RUN bun run build
 # Cloud image ships. This ran node:26 while CI tested 24, and 26 is a Current
 # (non-LTS) release until 2026-10-28; move .nvmrc, both Dockerfiles and
 # engines together (App/tests/test_ci_supply_chain_policy.py enforces it).
-FROM node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS runner
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
